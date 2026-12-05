@@ -602,7 +602,8 @@ namespace SidebarDiagnostics
                 // to the top of the NORMAL band (SetTop): that is always below the taskbar and
                 // every tray flyout, so SideMon can never cover the "^" overflow popup.
                 // Otherwise, pin it to the bottom of the window stack.
-                if (!ShowDesktop.AnyNormalWindowVisible())
+                IntPtr _hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+                if (ShowDesktop.ShouldLiftAboveDesktop(_hwnd) || !ShowDesktop.AnyNormalWindowVisible())
                 {
                     SetTop(false);
                 }

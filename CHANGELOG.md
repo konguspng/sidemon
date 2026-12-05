@@ -9,6 +9,7 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 - Settings > Monitors: drag monitors to change their order (Alt+Up/Down with the keyboard).
 - Graphs now live inside the sidebar: turn on a small history graph for any monitor (Settings > Monitors > Show graph). The separate graph window is gone.
 - Fans now show a bar like other monitors (relative to the fastest speed seen), with an optional graph.
+- Show desktop (Win+D or the taskbar corner) no longer hides SideMon: it stays on the desktop like part of the wallpaper.
 
 ## 4.6.0 (released 2026-11-30)
 

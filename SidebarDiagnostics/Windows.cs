@@ -403,7 +403,7 @@ namespace SidebarDiagnostics.Windows
                 bool desktopAbove = IsDesktopAboveWindow(_sidebarHwnd.Value);
                 if (desktopAbove)
                 {
-                    if (!AnyNormalWindowVisible())
+                    if (ShouldLiftAboveDesktop(_sidebarHwnd.Value))
                     {
                         _sidebar.SetTop(false);
                     }
@@ -592,66 +592,118 @@ namespace SidebarDiagnostics.Windows
 
             DesktopNative.EnumWindows((hwnd, lparam) =>
             {
-                if (_sidebarHwnd.HasValue && hwnd == _sidebarHwnd.Value)
+                if (IsNormalAppWindow(hwnd))
                 {
-                    return true;
+                    _found = true;
+                    return false;
                 }
 
-                if (!DesktopNative.IsWindowVisible(hwnd) || DesktopNative.IsIconic(hwnd))
-                {
-                    return true;
-                }
-
-                long _exstyle = DesktopNative.GetWindowLongPtr(hwnd, -20).ToInt64();
-
-                if ((_exstyle & 128L) != 0L) // WS_EX_TOOLWINDOW
-                {
-                    return true;
-                }
-
-                string _class = GetWindowClass(hwnd);
-
-                foreach (string _shell in SHELLCLASSES)
-                {
-                    if (string.Equals(_class, _shell, StringComparison.Ordinal))
-                    {
-                        return true;
-                    }
-                }
-
-                // skip DWM-cloaked ghosts (suspended UWP apps, other virtual desktops)
-                int _cloaked = 0; try { DesktopNative.DwmGetWindowAttribute(hwnd, 14, out _cloaked, sizeof(int)); } catch { }
-
-                if (_cloaked != 0)
-                {
-                    return true;
-                }
-
-                // check rect to ignore 0x0 or off-screen / minimized windows
-                RECT _rect;
-                if (NativeMethods.GetWindowRect(hwnd, out _rect))
-                {
-                    if (_rect.Right <= _rect.Left || _rect.Bottom <= _rect.Top)
-                    {
-                        return true;
-                    }
-
-                    if (_rect.Right - _rect.Left <= 10 || _rect.Bottom - _rect.Top <= 10)
-                    {
-                        return true;
-                    }
-
-                    if (_rect.Left <= -30000 || _rect.Top <= -30000)
-                    {
-                        return true;
-                    }
-                }
-
-                _found = true;
-                return false;
+                return true;
             }, IntPtr.Zero);
 
             return _found;
+        }
+
+        // true when a real, visible app window sits ABOVE the given desktop window. After Win+D /
+        // "Show desktop" the shell raises the desktop above every normal window, so nothing normal
+        // is above it; background ghosts (overlays, invisible helpers) stay below and no longer
+        // count, which used to keep SideMon pinned behind the desktop.
+        public static bool AnyNormalWindowAbove(IntPtr desktop)
+        {
+            if (desktop == IntPtr.Zero)
+            {
+                return true;
+            }
+
+            int _guard = 0;
+
+            for (IntPtr _w = DesktopNative.GetWindow(desktop, 3 /* GW_HWNDPREV */); _w != IntPtr.Zero && _guard < 4000; _w = DesktopNative.GetWindow(_w, 3), _guard++)
+            {
+                if (IsTopMostWindow(_w))
+                {
+                    continue;
+                }
+
+                if (IsNormalAppWindow(_w))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Desktop is "shown" (Win+D, Show desktop button, all windows minimized) and SideMon is
+        // not above it: SideMon should be lifted to sit on the desktop like part of the wallpaper.
+        public static bool ShouldLiftAboveDesktop(IntPtr sidebarHwnd)
+        {
+            IntPtr _desktop = FindDesktopAbove(sidebarHwnd);
+            if (_desktop == IntPtr.Zero)
+            {
+                return false;
+            }
+
+            return !AnyNormalWindowAbove(_desktop) || !AnyNormalWindowVisible();
+        }
+
+        private static bool IsNormalAppWindow(IntPtr hwnd)
+        {
+            if (_sidebarHwnd.HasValue && hwnd == _sidebarHwnd.Value)
+            {
+                return false;
+            }
+
+            if (!DesktopNative.IsWindowVisible(hwnd) || DesktopNative.IsIconic(hwnd))
+            {
+                return false;
+            }
+
+            long _exstyle = DesktopNative.GetWindowLongPtr(hwnd, -20).ToInt64();
+
+            if ((_exstyle & 128L) != 0L) // WS_EX_TOOLWINDOW
+            {
+                return false;
+            }
+
+            if ((_exstyle & 0x08000000L) != 0L && (_exstyle & 0x00040000L) == 0L) // WS_EX_NOACTIVATE without WS_EX_APPWINDOW: overlays
+            {
+                return false;
+            }
+
+            string _class = GetWindowClass(hwnd);
+
+            foreach (string _shell in SHELLCLASSES)
+            {
+                if (string.Equals(_class, _shell, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            // skip DWM-cloaked ghosts (suspended UWP apps, other virtual desktops)
+            int _cloaked = 0; try { DesktopNative.DwmGetWindowAttribute(hwnd, 14, out _cloaked, sizeof(int)); } catch { }
+
+            if (_cloaked != 0)
+            {
+                return false;
+            }
+
+            // ignore 0x0, tiny, off-screen or minimized windows
+            RECT _rect;
+            if (NativeMethods.GetWindowRect(hwnd, out _rect))
+            {
+                if (_rect.Right - _rect.Left <= 10 || _rect.Bottom - _rect.Top <= 10)
+                {
+                    return false;
+                }
+
+                if (_rect.Left <= -30000 || _rect.Top <= -30000)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static class DesktopNative
