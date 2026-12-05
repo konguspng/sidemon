@@ -18,6 +18,7 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 - New: frosted glass can be applied to each card only, so the desktop shows between cards.
 - Dark mode for Settings, dialogs, the tray menu and the installer (follows Windows, or choose Light or Dark).
 - Installer: always installs to Program Files\SideMon, and moves installs out of unusual folders such as Temp.
+- Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%.
 
 ## 4.5.9 (released 2026-11-29)
 

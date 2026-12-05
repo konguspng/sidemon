@@ -126,6 +126,7 @@ namespace SidebarDiagnostics.Monitoring
             {
                 NotifyPropertyChanged("HasUsageValue");
                 NotifyPropertyChanged("HasBar");
+                NotifyPropertyChanged("BarPercent"); // value may have changed while HasBar was false (e.g. 100% -> reset -> 0%)
             }
         }
 
@@ -153,6 +154,7 @@ namespace SidebarDiagnostics.Monitoring
             {
                 NotifyPropertyChanged("HasUsageValue");
                 NotifyPropertyChanged("HasBar");
+                NotifyPropertyChanged("BarPercent"); // value may have changed while HasBar was false (e.g. 100% -> reset -> 0%)
             }
         }
 
