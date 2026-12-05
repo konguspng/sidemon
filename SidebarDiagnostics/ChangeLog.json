@@ -1,5 +1,11 @@
 [
   {
+    "Version": "4.6.1",
+    "Changes": [
+      "Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%."
+    ]
+  },
+  {
     "Version": "4.6.0",
     "Changes": [
       "New Modern theme, matching the website: cleaner cards with section headlines, slim colour-coded bars, compact AI usage with reset countdowns, and four styles (Frosted glass, Solid, Transparent, Light). Existing users keep the Classic look until they switch in Settings > Layout.",
@@ -15,8 +21,7 @@
       "Settings > Layout reorganised: pick Classic or Modern first, then only the options for that theme are shown, with no contradicting switches.",
       "New: frosted glass can be applied to each card only, so the desktop shows between cards.",
       "Dark mode for Settings, dialogs, the tray menu and the installer (follows Windows, or choose Light or Dark).",
-      "Installer: always installs to Program Files\\SideMon, and moves installs out of unusual folders such as Temp.",
-      "Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%."
+      "Installer: always installs to Program Files\\SideMon, and moves installs out of unusual folders such as Temp."
     ]
   },
   {

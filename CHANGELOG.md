@@ -2,6 +2,10 @@
 
 This file is the source for GitHub release notes. Keep it updated as changes land; each version section becomes the release body when that version ships.
 
+## 4.6.1 (unreleased)
+
+- Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%.
+
 ## 4.6.0 (released 2026-11-30)
 
 - **New Modern theme, matching the website:** cleaner cards with section headlines, slim colour-coded bars, compact AI usage with reset countdowns, and four styles (Frosted glass, Solid, Transparent, Light). Existing users keep the Classic look until they switch in Settings > Layout.
@@ -18,7 +22,6 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 - New: frosted glass can be applied to each card only, so the desktop shows between cards.
 - Dark mode for Settings, dialogs, the tray menu and the installer (follows Windows, or choose Light or Dark).
 - Installer: always installs to Program Files\SideMon, and moves installs out of unusual folders such as Temp.
-- Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%.
 
 ## 4.5.9 (released 2026-11-29)
 
