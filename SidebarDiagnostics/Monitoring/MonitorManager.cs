@@ -1222,7 +1222,10 @@ namespace SidebarDiagnostics.Monitoring
                     break;
 
                 case MonitorType.Fans:
-                    StaticHeadlineText = Monitors.FirstOrDefault()?.Name;
+                    // The fans' "hardware" is the motherboard, so its name is the long board model.
+                    // Only show it when the user turns on Show hardware names for Fans.
+                    BaseMonitor _firstFan = Monitors.FirstOrDefault() as BaseMonitor;
+                    StaticHeadlineText = _firstFan != null && _firstFan.ShowName ? _firstFan.Name : null;
                     break;
 
                 case MonitorType.Network:
