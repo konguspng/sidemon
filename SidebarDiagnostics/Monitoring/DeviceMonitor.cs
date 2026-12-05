@@ -179,17 +179,58 @@ namespace SidebarDiagnostics.Monitoring
         {
             if (!_subscribed)
             {
+                if (Sparkline != null)
+                {
+                    RecordSparklineSample();
+                }
                 return;
             }
 
             long version = DeviceBatteryService.Instance.SnapshotVersion;
             if (version == _lastSnapshotVersion)
             {
+                if (Sparkline != null)
+                {
+                    RecordSparklineSample();
+                }
                 return;
             }
 
             _lastSnapshotVersion = version;
             ApplySnapshot(DeviceBatteryService.Instance.GetSnapshot());
+            if (Sparkline != null)
+            {
+                RecordSparklineSample();
+            }
+        }
+
+        protected override SparklineHistory CreateSparklineHistory()
+        {
+            return new SparklineHistory(
+                isDualSeries: false,
+                isPercentScale: true,
+                labelMode: SparklineLabelMode.Percent,
+                unitSuffix: "%");
+        }
+
+        protected override void RecordSparklineSample()
+        {
+            SparklineHistory history = Sparkline;
+            if (history == null || _deviceMetrics == null || _deviceMetrics.Length == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _deviceMetrics.Length; i++)
+            {
+                DeviceMetric m = _deviceMetrics[i];
+                if (m != null && m.IsVisible && m.HasBar)
+                {
+                    double pct = m.BarPercent;
+                    history.Push(pct, pct, m.IsAlert);
+                    return;
+                }
+            }
         }
 
         private void OnDevicesUpdated(IReadOnlyList<DeviceBatteryReading> snapshot)

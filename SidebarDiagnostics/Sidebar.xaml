@@ -26,6 +26,32 @@
                 </ResourceDictionary.MergedDictionaries>
                 <conv:BoolToVisibilityConverter x:Key="BoolToVisibility" />
 
+                <Style x:Key="ClassicSparklineStyle" TargetType="{x:Type local:Sparkline}">
+                    <Setter Property="Height" Value="28" />
+                    <Setter Property="Margin" Value="0,4,0,2" />
+                    <Setter Property="CornerRadius" Value="3" />
+                    <Setter Property="IsClassic" Value="True" />
+                    <Setter Property="History" Value="{Binding Path=Sparkline, Mode=OneWay}" />
+                    <Setter Property="AccentBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=FontColor, Mode=OneWay}" />
+                    <Setter Property="SecondaryBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=FontColor, Mode=OneWay}" />
+                    <Setter Property="LabelBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=FontColor, Mode=OneWay}" />
+                    <Setter Property="Visibility" Value="{Binding Path=HasSparkline, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                </Style>
+
+                <Style x:Key="ModernSparklineStyle" TargetType="{x:Type local:Sparkline}">
+                    <Setter Property="Height" Value="28" />
+                    <Setter Property="Margin" Value="0,3,0,2" />
+                    <Setter Property="CornerRadius" Value="5" />
+                    <Setter Property="IsClassic" Value="False" />
+                    <Setter Property="History" Value="{Binding Path=Sparkline, Mode=OneWay}" />
+                    <Setter Property="AccentBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=AccentColor, Mode=OneWay}" />
+                    <Setter Property="SecondaryBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=ModernDimForegroundBrush, Mode=OneWay}" />
+                    <Setter Property="LabelBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=ModernDimForegroundBrush, Mode=OneWay}" />
+                    <Setter Property="InsetBackgroundBrush" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=ModernBarTrackBrush, Mode=OneWay}" />
+                    <Setter Property="LabelFontFamily" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=ModernFontFamily, Mode=OneWay}" />
+                    <Setter Property="Visibility" Value="{Binding Path=HasSparkline, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                </Style>
+
                 <!-- ================= CLASSIC TEMPLATES (UNTOUCHED) ================= -->
                 <DataTemplate x:Key="ClassicMachineNameTemplate">
                     <StackPanel Style="{StaticResource HeaderPanel}">
@@ -113,6 +139,47 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
+                                            <local:Sparkline Style="{StaticResource ClassicSparklineStyle}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+
+                                    <DataTemplate DataType="{x:Type monitor:FanMonitor}">
+                                        <StackPanel Style="{StaticResource MonitorPanel}" Visibility="{Binding Path=HasVisibleContent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                            <ContentControl>
+                                                <ContentControl.Style>
+                                                    <Style TargetType="{x:Type ContentControl}">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Path=ShowName, Mode=OneWay}" Value="True">
+                                                                <Setter Property="Content">
+                                                                    <Setter.Value>
+                                                                        <TextBlock Text="{Binding Path=Name, Mode=OneWay}" Style="{StaticResource HardwareText}" />
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </ContentControl.Style>
+                                            </ContentControl>
+
+                                            <ItemsControl ItemsSource="{Binding Path=Metrics, Mode=OneWay}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="{x:Type monitor:iMetric}">
+                                                        <StackPanel Style="{StaticResource VerticalPanel}" Visibility="{Binding Path=IsVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                            <DockPanel Style="{StaticResource MetricPanel}">
+                                                                <TextBlock Text="{Binding Path=Label, Mode=OneWay, Converter={StaticResource MetricLabelConverter}}" Style="{StaticResource MetricLabel}" />
+                                                                <TextBlock Text="{Binding Path=Text, Mode=OneWay}" Style="{StaticResource MetricValue}" />
+                                                            </DockPanel>
+                                                            <ProgressBar Value="{Binding Path=BarPercent, Mode=OneWay}" Style="{StaticResource FanBar}" Visibility="{Binding Path=HasBar, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Style="{StaticResource VerticalPanel}" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                            <local:Sparkline Style="{StaticResource ClassicSparklineStyle}" />
                                         </StackPanel>
                                     </DataTemplate>
 
@@ -191,6 +258,7 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
+                                            <local:Sparkline Style="{StaticResource ClassicSparklineStyle}" />
                                         </StackPanel>
                                     </DataTemplate>
 
@@ -263,6 +331,7 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
+                                            <local:Sparkline Style="{StaticResource ClassicSparklineStyle}" />
                                         </StackPanel>
                                     </DataTemplate>
 
@@ -331,6 +400,7 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
+                                            <local:Sparkline Style="{StaticResource ClassicSparklineStyle}" />
                                         </StackPanel>
                                     </DataTemplate>
 
@@ -389,6 +459,7 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                             </ItemsControl>
+                                            <local:Sparkline Style="{StaticResource ClassicSparklineStyle}" />
                                         </StackPanel>
                                     </DataTemplate>
 
@@ -615,20 +686,23 @@
                                                         </ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>
                                                 </ItemsControl>
+                                                <local:Sparkline Style="{StaticResource ModernSparklineStyle}" />
                                             </StackPanel>
                                         </DataTemplate>
 
                                         <!-- Fans: motherboard name is already in the section headline, so no duplicate .hw line -->
                                         <DataTemplate DataType="{x:Type monitor:FanMonitor}">
-                                            <ItemsControl ItemsSource="{Binding Path=Metrics, Mode=OneWay}"
-                                                          ItemTemplate="{StaticResource ModernMetricRowTemplate}"
-                                                          Visibility="{Binding Path=HasVisibleContent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Vertical" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
+                                            <StackPanel Orientation="Vertical" Visibility="{Binding Path=HasVisibleContent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                <ItemsControl ItemsSource="{Binding Path=Metrics, Mode=OneWay}"
+                                                              ItemTemplate="{StaticResource ModernMetricRowTemplate}">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Vertical" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                                <local:Sparkline Style="{StaticResource ModernSparklineStyle}" />
+                                            </StackPanel>
                                         </DataTemplate>
 
                                         <!-- Drives: single row "C: Drive Name   38%" + 4px rounded bar + any extra metrics -->
@@ -675,6 +749,7 @@
                                                         </ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>
                                                 </ItemsControl>
+                                                <local:Sparkline Style="{StaticResource ModernSparklineStyle}" />
                                             </StackPanel>
                                         </DataTemplate>
 
@@ -726,6 +801,7 @@
                                                         </ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>
                                                 </ItemsControl>
+                                                <local:Sparkline Style="{StaticResource ModernSparklineStyle}" />
                                             </StackPanel>
                                         </DataTemplate>
 
@@ -840,46 +916,49 @@
                                                         </ItemsPanelTemplate>
                                                     </ItemsControl.ItemsPanel>
                                                 </ItemsControl>
+                                                <local:Sparkline Style="{StaticResource ModernSparklineStyle}" />
                                             </StackPanel>
                                         </DataTemplate>
 
                                         <!-- Devices: 15px dim glyph + ellipsis name + bold % + #7FE08A lightning when charging -->
                                         <DataTemplate DataType="{x:Type monitor:DeviceMonitor}">
-                                            <ItemsControl ItemsSource="{Binding Path=Metrics, Mode=OneWay}"
-                                                          Visibility="{Binding Path=HasVisibleContent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate DataType="{x:Type monitor:DeviceMetric}">
-                                                        <Grid MinHeight="17.5"
-                                                              Visibility="{Binding Path=IsVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
-                                                              Opacity="{Binding Path=RowOpacity, Mode=OneWay}">
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="16" />
-                                                                <ColumnDefinition Width="7" />
-                                                                <ColumnDefinition Width="*" />
-                                                                <ColumnDefinition Width="6" />
-                                                                <ColumnDefinition Width="Auto" />
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" Text="{Binding Path=KindGlyph, Mode=OneWay}" Style="{StaticResource ModernDeviceGlyph}" />
-                                                            <TextBlock Grid.Column="2" Text="{Binding Path=Label, Mode=OneWay}" Style="{StaticResource ModernDeviceName}" />
-                                                            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Path=Text, Mode=OneWay}" Style="{StaticResource ModernDevicePercent}" />
-                                                                <TextBlock Text="&#xE945;"
-                                                                           FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                                           FontSize="11"
-                                                                           Foreground="#7FE08A"
-                                                                           Margin="3,0,0,0"
-                                                                           VerticalAlignment="Center"
-                                                                           Visibility="{Binding Path=IsCharging, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Vertical" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                            </ItemsControl>
+                                            <StackPanel Orientation="Vertical" Visibility="{Binding Path=HasVisibleContent, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                                <ItemsControl ItemsSource="{Binding Path=Metrics, Mode=OneWay}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate DataType="{x:Type monitor:DeviceMetric}">
+                                                            <Grid MinHeight="17.5"
+                                                                  Visibility="{Binding Path=IsVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"
+                                                                  Opacity="{Binding Path=RowOpacity, Mode=OneWay}">
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="16" />
+                                                                    <ColumnDefinition Width="7" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="6" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{Binding Path=KindGlyph, Mode=OneWay}" Style="{StaticResource ModernDeviceGlyph}" />
+                                                                <TextBlock Grid.Column="2" Text="{Binding Path=Label, Mode=OneWay}" Style="{StaticResource ModernDeviceName}" />
+                                                                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Path=Text, Mode=OneWay}" Style="{StaticResource ModernDevicePercent}" />
+                                                                    <TextBlock Text="&#xE945;"
+                                                                               FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                                                               FontSize="11"
+                                                                               Foreground="#7FE08A"
+                                                                               Margin="3,0,0,0"
+                                                                               VerticalAlignment="Center"
+                                                                               Visibility="{Binding Path=IsCharging, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Vertical" />
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                </ItemsControl>
+                                                <local:Sparkline Style="{StaticResource ModernSparklineStyle}" />
+                                            </StackPanel>
                                         </DataTemplate>
 
                                         <!-- Skeleton placeholder rows rendered immediately from layout-cache.json -->
@@ -1068,10 +1147,6 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <Button Click="GraphButton_Click" Style="{StaticResource MenuButton}">
-                            <Path Width="12" Height="12" Data="M3 3v18h18 M7 15l4-5 3 3 5-7" />
-                        </Button>
-
                         <Button Click="SettingsButton_Click" Style="{StaticResource MenuButton}">
                             <Path Width="12" Height="12" Data="M21 4h-7 M10 4H3 M21 12h-9 M8 12H3 M21 20h-5 M12 20H3 M14 2v4 M8 10v4 M16 18v4" />
                         </Button>

@@ -3317,5 +3317,17 @@ namespace SidebarDiagnostics.Framework {
         public static string SettingsUiAppThemeDark {
             get { return ResourceManager.GetString("SettingsUiAppThemeDark", resourceCulture); }
         }
+        public static string SettingsUiMonitorsIntroDrag {
+            get { return ResourceManager.GetString("SettingsUiMonitorsIntroDrag", resourceCulture); }
+        }
+        public static string SettingsUiDragReorderTooltip {
+            get { return ResourceManager.GetString("SettingsUiDragReorderTooltip", resourceCulture); }
+        }
+        public static string SettingsMonitorShowGraph {
+            get { return ResourceManager.GetString("SettingsMonitorShowGraph", resourceCulture); }
+        }
+        public static string SettingsMonitorShowGraphTooltip {
+            get { return ResourceManager.GetString("SettingsMonitorShowGraphTooltip", resourceCulture); }
+        }
     }
 }

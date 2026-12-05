@@ -429,6 +429,7 @@
 
     <!-- ===== slider ===== -->
     <Style x:Key="SliderRepeat" TargetType="{x:Type RepeatButton}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Template">
@@ -497,6 +498,8 @@
 
     <!-- ===== combo box ===== -->
     <Style x:Key="ComboToggle" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="Transparent" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="ClickMode" Value="Press" />
         <Setter Property="Template">
@@ -594,6 +597,7 @@
         </Setter>
     </Style>
     <Style x:Key="ScrollPage" TargetType="{x:Type RepeatButton}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
@@ -701,6 +705,7 @@
         </Setter>
     </Style>
     <Style x:Key="NavTabs" TargetType="{x:Type TabControl}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource NavItem}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -731,8 +736,54 @@
         </Setter>
     </Style>
 
+    <!-- themed default styles for common controls so none inherit black SystemColors.ControlTextBrush -->
+    <Style TargetType="{x:Type ListBox}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style TargetType="{x:Type ListBoxItem}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style TargetType="{x:Type ListView}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style TargetType="{x:Type ListViewItem}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style TargetType="{x:Type DataGrid}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="{DynamicResource CardBg}" />
+        <Setter Property="RowBackground" Value="{DynamicResource CardBg}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+    </Style>
+    <Style TargetType="{x:Type DataGridCell}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style TargetType="{x:Type DataGridColumnHeader}">
+        <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+        <Setter Property="Background" Value="{DynamicResource ControlBg}" />
+    </Style>
+    <Style TargetType="{x:Type GroupBox}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
+    </Style>
+    <Style TargetType="{x:Type Label}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style TargetType="{x:Type RadioButton}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style TargetType="{x:Type ToggleButton}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    </Style>
+    <Style TargetType="{x:Type Hyperlink}">
+        <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+
     <!-- master list items (Monitors page) -->
     <Style x:Key="MasterItem" TargetType="{x:Type ListBoxItem}">
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="Cursor" Value="Hand" />
@@ -742,7 +793,7 @@
                     <Grid Margin="0,1">
                         <Border x:Name="Bd" CornerRadius="5" Background="Transparent" />
                         <Border x:Name="Pill" Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource Accent}" HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="Collapsed" />
-                        <ContentPresenter Margin="12,4,4,4" />
+                        <ContentPresenter Margin="6,4,4,4" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -765,7 +816,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Expander}">
                     <DockPanel>
-                        <ToggleButton DockPanel.Dock="Top" IsChecked="{Binding Path=IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                        <ToggleButton DockPanel.Dock="Top" Foreground="{DynamicResource TextSecondary}" Background="Transparent" Content="{TemplateBinding Header}" IsChecked="{Binding Path=IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" FocusVisualStyle="{x:Null}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="{x:Type ToggleButton}">
                                     <Border Background="Transparent" Padding="0,4">
@@ -781,7 +832,6 @@
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </ToggleButton.Template>
-                            <ContentPresenter Content="{TemplateBinding Header}" />
                         </ToggleButton>
                         <ContentPresenter x:Name="Body" Visibility="Collapsed" Margin="0,6,0,0" />
                     </DockPanel>
@@ -837,7 +887,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Expander}">
                     <StackPanel>
-                        <ToggleButton IsChecked="{Binding Path=IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" FocusVisualStyle="{x:Null}">
+                        <ToggleButton Foreground="{DynamicResource TextPrimary}" Background="Transparent" Content="{TemplateBinding Header}" IsChecked="{Binding Path=IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}" Cursor="Hand" FocusVisualStyle="{x:Null}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="{x:Type ToggleButton}">
                                     <Border x:Name="HdrBd" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="6" Padding="16,12" MinHeight="58" SnapsToDevicePixels="True">
@@ -862,7 +912,6 @@
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </ToggleButton.Template>
-                            <ContentPresenter Content="{TemplateBinding Header}" />
                         </ToggleButton>
                         <ContentPresenter x:Name="Body" Visibility="Collapsed" Margin="0,4,0,0" />
                     </StackPanel>

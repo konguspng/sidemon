@@ -436,12 +436,50 @@ namespace SidebarDiagnostics.Monitoring
             if (_provider == null)
             {
                 RefreshHasVisibleContent();
+                if (Sparkline != null)
+                {
+                    RecordSparklineSample();
+                }
                 return;
             }
 
             UsageRegistry.PollIfDue(_provider);
 
             ApplySnapshot(UsageRegistry.GetSnapshot(_provider.Id), UsageRegistry.IsSigningIn(_provider.Id));
+            if (Sparkline != null)
+            {
+                RecordSparklineSample();
+            }
+        }
+
+        protected override SparklineHistory CreateSparklineHistory()
+        {
+            return new SparklineHistory(
+                isDualSeries: false,
+                isPercentScale: true,
+                labelMode: SparklineLabelMode.Percent,
+                unitSuffix: "%");
+        }
+
+        protected override void RecordSparklineSample()
+        {
+            SparklineHistory history = Sparkline;
+            iMetric[] metrics = Metrics;
+            if (history == null || metrics == null || metrics.Length == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < metrics.Length; i++)
+            {
+                iMetric m = metrics[i];
+                if (m != null && m.IsVisible && m.HasBar)
+                {
+                    double pct = m.BarPercent;
+                    history.Push(pct, pct, m.IsAlert);
+                    return;
+                }
+            }
         }
 
         public void ApplySnapshot(UsageSnapshot snapshot, bool isSigningIn = false)

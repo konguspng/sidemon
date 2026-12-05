@@ -44,6 +44,7 @@ namespace SidebarDiagnostics
 
             DataContext = Model = new SettingsModel(sidebar);
             Model.PropertyChanged += SettingsModel_PropertyChanged;
+            AttachDragReorderControllers();
 
             if (restore != null)
             {
@@ -76,6 +77,7 @@ namespace SidebarDiagnostics
         {
             _replacing = true;
             StopReloadTimeout();
+            DetachDragReorderControllers();
             if (!IsClosed)
             {
                 Close();
@@ -131,6 +133,7 @@ namespace SidebarDiagnostics
             BusyOverlay.Visibility = Visibility.Visible;
 
             StopReloadTimeout();
+            DetachDragReorderControllers();
             _reloadTimeoutTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
             _reloadTimeoutTimer.Tick += (s, e) =>
             {
@@ -147,6 +150,7 @@ namespace SidebarDiagnostics
         private void HideBusyOverlay()
         {
             StopReloadTimeout();
+            DetachDragReorderControllers();
             _busyApplying = false;
             BusyOverlay.Visibility = Visibility.Collapsed;
             MainContentPanel.IsEnabled = true;
@@ -256,46 +260,112 @@ namespace SidebarDiagnostics
             }));
         }
         
-        private static void MoveItem<T>(ObservableCollection<T> collection, T item, int offset)
+        public ListDragReorderController MonitorsDragController => _monitorsDragController;
+        public ListDragReorderController AIProvidersDragController => _aiProvidersDragController;
+        public ListDragReorderController HardwareDragController => _hardwareDragController;
+
+        private void AttachDragReorderControllers()
         {
-            if (collection == null || item == null)
+            _monitorsDragController = new ListDragReorderController(
+                MonitorsList,
+                MoveMonitorByIndex,
+                SelectAndFocusMonitor,
+                (item, delta) => TryMoveMonitorByDelta(item as MonitorConfig, delta));
+
+            _aiProvidersDragController = new ListDragReorderController(
+                AIProvidersList,
+                MoveSelectedHardwareByIndex,
+                null,
+                (item, delta) => TryMoveHardwareByDelta(item as HardwareConfig, delta));
+
+            _hardwareDragController = new ListDragReorderController(
+                HardwareList,
+                MoveSelectedHardwareByIndex,
+                null,
+                (item, delta) => TryMoveHardwareByDelta(item as HardwareConfig, delta));
+        }
+
+        private void DetachDragReorderControllers()
+        {
+            _monitorsDragController?.Detach();
+            _monitorsDragController = null;
+            _aiProvidersDragController?.Detach();
+            _aiProvidersDragController = null;
+            _hardwareDragController?.Detach();
+            _hardwareDragController = null;
+        }
+
+        private bool MoveMonitorByIndex(int sourceIndex, int targetIndex)
+        {
+            ObservableCollection<MonitorConfig> collection = Model?.MonitorConfig;
+            if (collection == null || sourceIndex < 0 || sourceIndex >= collection.Count ||
+                targetIndex < 0 || targetIndex >= collection.Count || sourceIndex == targetIndex)
+            {
+                return false;
+            }
+
+            collection.Move(sourceIndex, targetIndex);
+            return true;
+        }
+
+        private bool MoveSelectedHardwareByIndex(int sourceIndex, int targetIndex)
+        {
+            ObservableCollection<HardwareConfig> collection = Model?.SelectedMonitorConfig?.HardwareOC;
+            if (collection == null || sourceIndex < 0 || sourceIndex >= collection.Count ||
+                targetIndex < 0 || targetIndex >= collection.Count || sourceIndex == targetIndex)
+            {
+                return false;
+            }
+
+            collection.Move(sourceIndex, targetIndex);
+            return true;
+        }
+
+        private void SelectAndFocusMonitor(object item)
+        {
+            if (!(item is MonitorConfig mc) || Model == null)
             {
                 return;
             }
 
-            int _index = collection.IndexOf(item);
-            int _newIndex = _index + offset;
+            Model.SelectedMonitorConfig = mc;
+            MonitorsList.SelectedItem = mc;
+            MonitorsList.ScrollIntoView(mc);
 
-            if (_index < 0 || _newIndex < 0 || _newIndex >= collection.Count)
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, (Action)(() =>
             {
-                return;
+                if (IsClosed || MonitorsList == null)
+                {
+                    return;
+                }
+
+                if (MonitorsList.ItemContainerGenerator.ContainerFromItem(mc) is ListBoxItem lbi)
+                {
+                    lbi.Focus();
+                }
+            }));
+        }
+
+        public bool TryMoveSelectedMonitorByKeyboard(int delta)
+        {
+            MonitorConfig selected = Model?.SelectedMonitorConfig;
+            if (!TryMoveMonitorByDelta(selected, delta))
+            {
+                return false;
             }
 
-            collection.Move(_index, _newIndex);
+            SelectAndFocusMonitor(selected);
+            return true;
         }
 
-        private void MonitorUp_Click(object sender, RoutedEventArgs e)
+        private bool TryMoveMonitorByDelta(MonitorConfig item, int delta)
         {
-            MoveItem(Model.MonitorConfig, (sender as FrameworkElement).DataContext as MonitorConfig, -1);
+            return DragReorderHelper.MoveByDelta(Model?.MonitorConfig, item, delta);
         }
 
-        private void MonitorDown_Click(object sender, RoutedEventArgs e)
+        private bool TryMoveHardwareByDelta(HardwareConfig hardware, int delta)
         {
-            MoveItem(Model.MonitorConfig, (sender as FrameworkElement).DataContext as MonitorConfig, 1);
-        }
-
-        private void HardwareUp_Click(object sender, RoutedEventArgs e)
-        {
-            HardwareConfig _hardware = (sender as FrameworkElement).DataContext as HardwareConfig;
-
-            MoveItem(OwningHardwareCollection(_hardware), _hardware, -1);
-        }
-
-        private void HardwareDown_Click(object sender, RoutedEventArgs e)
-        {
-            HardwareConfig _hardware = (sender as FrameworkElement).DataContext as HardwareConfig;
-
-            MoveItem(OwningHardwareCollection(_hardware), _hardware, 1);
+            return DragReorderHelper.MoveByDelta(OwningHardwareCollection(hardware), hardware, delta);
         }
 
         private void HardwareResetMetrics_Click(object sender, RoutedEventArgs e)
@@ -873,6 +943,7 @@ namespace SidebarDiagnostics
         private void Window_Closing(object sender, CancelEventArgs e)
         {
             StopReloadTimeout();
+            DetachDragReorderControllers();
 
             if (_themeHwndSource != null)
             {
@@ -949,6 +1020,10 @@ namespace SidebarDiagnostics
         private double _pendingScrollOffset = 0d;
 
         private DispatcherTimer _reloadTimeoutTimer;
+
+        private ListDragReorderController _monitorsDragController;
+        private ListDragReorderController _aiProvidersDragController;
+        private ListDragReorderController _hardwareDragController;
     
     public class Win32Window : System.Windows.Forms.IWin32Window
     {

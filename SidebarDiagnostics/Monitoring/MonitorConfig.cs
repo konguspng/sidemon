@@ -114,6 +114,28 @@ namespace SidebarDiagnostics.Monitoring
             }
         }
 
+        private bool _showGraph { get; set; } = false;
+
+        [JsonPropertyName("ShowGraph")]
+        public bool ShowGraph
+        {
+            get
+            {
+                return _showGraph;
+            }
+            set
+            {
+                if (_showGraph == value)
+                {
+                    return;
+                }
+
+                _showGraph = value;
+
+                NotifyPropertyChanged("ShowGraph");
+            }
+        }
+
         private byte _order { get; set; }
 
         public byte Order
@@ -831,6 +853,35 @@ namespace SidebarDiagnostics.Monitoring
         // Fans monitor only: whether this sensor was reading > 0 RPM at discovery time; never saved
         [JsonIgnore]
         internal bool IsSpinning { get; set; }
+
+        private double _maxRpm { get; set; } = 0d;
+
+        // Fans monitor only: highest RPM seen for this fan (persisted, updated at most once a minute)
+        [JsonPropertyName("MaxRpm")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public double MaxRpm
+        {
+            get
+            {
+                return _maxRpm;
+            }
+            set
+            {
+                if (double.IsNaN(value) || double.IsInfinity(value) || value < 0d)
+                {
+                    value = 0d;
+                }
+
+                if (_maxRpm == value)
+                {
+                    return;
+                }
+
+                _maxRpm = value;
+
+                NotifyPropertyChanged("MaxRpm");
+            }
+        }
 
         private bool _dismissed { get; set; } = false;
 

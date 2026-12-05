@@ -47,10 +47,11 @@ namespace SidebarDiagnostics.Converters
         }
     }
 
-    /// <summary>Provider id -> logo brush; monochrome logos use dark ink on the light settings window.</summary>
-    public class ProviderIconBrushConverter : IValueConverter
+    /// <summary>Provider id -> logo brush; monochrome logos follow the live theme foreground.</summary>
+    public class ProviderIconBrushConverter : IValueConverter, IMultiValueConverter
     {
-        private static readonly Brush _ink = Freeze(new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A)));
+        private static readonly Brush _lightInk = Freeze(new SolidColorBrush(Color.FromRgb(0x1A, 0x1A, 0x1A)));
+        private static readonly Brush _darkInk = Freeze(new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF)));
 
         private static Brush Freeze(Brush brush)
         {
@@ -67,10 +68,32 @@ namespace SidebarDiagnostics.Converters
                 return ProviderIcons.GetBrush(_id);
             }
 
-            return _ink;
+            return AppThemeManager.IsDarkActive ? _darkInk : _lightInk;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return null;
+        }
+
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            string _id = values != null && values.Length > 0 ? values[0] as string : null;
+
+            if (ProviderIcons.HasColor(_id))
+            {
+                return ProviderIcons.GetBrush(_id);
+            }
+
+            if (values != null && values.Length > 1 && values[1] is Brush _themedBrush)
+            {
+                return _themedBrush;
+            }
+
+            return AppThemeManager.IsDarkActive ? _darkInk : _lightInk;
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
         {
             return null;
         }

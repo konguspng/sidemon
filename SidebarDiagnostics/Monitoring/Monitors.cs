@@ -37,6 +37,12 @@ namespace SidebarDiagnostics.Monitoring
 
         bool HasVisibleContent { get; }
 
+        SparklineHistory Sparkline { get; }
+
+        bool HasSparkline { get; }
+
+        void SetShowGraph(bool enabled);
+
         void Update();
     }
 
@@ -84,6 +90,13 @@ namespace SidebarDiagnostics.Monitoring
 
                     _metrics = null;
                     VisibleContentChanged = null;
+
+                    if (_sparkline != null)
+                    {
+                        _sparkline.Free();
+                        _sparkline = null;
+                    }
+                    _sparklineMetric = null;
                 }
 
                 _disposed = true;
@@ -107,6 +120,11 @@ namespace SidebarDiagnostics.Monitoring
             }
 
             RefreshHasVisibleContent();
+
+            if (_sparkline != null)
+            {
+                RecordSparklineSample();
+            }
         }
 
         public void NotifyPropertyChanged(string propertyName)
@@ -320,6 +338,128 @@ namespace SidebarDiagnostics.Monitoring
             }
         }
 
+        private SparklineHistory _sparkline;
+        private iMetric _sparklineMetric;
+
+        public SparklineHistory Sparkline => _sparkline;
+
+        public bool HasSparkline => _sparkline != null;
+
+        public virtual void SetShowGraph(bool enabled)
+        {
+            if (!enabled)
+            {
+                if (_sparkline != null)
+                {
+                    _sparkline.Free();
+                    _sparkline = null;
+                    _sparklineMetric = null;
+                    NotifyPropertyChanged("Sparkline");
+                    NotifyPropertyChanged("HasSparkline");
+                }
+                return;
+            }
+
+            if (_sparkline != null && _sparkline.IsAllocated)
+            {
+                return;
+            }
+
+            _sparkline = CreateSparklineHistory();
+            if (_sparkline != null)
+            {
+                NotifyPropertyChanged("Sparkline");
+                NotifyPropertyChanged("HasSparkline");
+            }
+        }
+
+        protected virtual iMetric SelectSparklineMetric()
+        {
+            iMetric[] metrics = _metrics;
+            if (metrics == null || metrics.Length == 0)
+            {
+                return _headlineMetric;
+            }
+
+            // Prefer primary percentage/load metric, then any bar metric, then headline, then first numeric
+            for (int i = 0; i < metrics.Length; i++)
+            {
+                iMetric m = metrics[i];
+                if (m != null && (m.Key == MetricKey.CPULoad || m.Key == MetricKey.GPUCoreLoad ||
+                                  m.Key == MetricKey.RAMLoad || m.Key == MetricKey.RAMUsed ||
+                                  m.Key == MetricKey.DriveLoad || m.Key == MetricKey.BatteryLevel))
+                {
+                    return m;
+                }
+            }
+
+            for (int i = 0; i < metrics.Length; i++)
+            {
+                iMetric m = metrics[i];
+                if (m != null && m.HasBar && m.IsNumeric)
+                {
+                    return m;
+                }
+            }
+
+            if (_headlineMetric != null && _headlineMetric.IsNumeric)
+            {
+                return _headlineMetric;
+            }
+
+            for (int i = 0; i < metrics.Length; i++)
+            {
+                iMetric m = metrics[i];
+                if (m != null && m.IsNumeric)
+                {
+                    return m;
+                }
+            }
+
+            return null;
+        }
+
+        protected virtual SparklineHistory CreateSparklineHistory()
+        {
+            _sparklineMetric = SelectSparklineMetric();
+            if (_sparklineMetric == null)
+            {
+                return null;
+            }
+
+            bool isPercent = _sparklineMetric.HasBar ||
+                             string.Equals(_sparklineMetric.Append, "%", StringComparison.Ordinal) ||
+                             string.Equals(_sparklineMetric.Append, " %", StringComparison.Ordinal);
+
+            return new SparklineHistory(
+                isDualSeries: false,
+                isPercentScale: isPercent,
+                labelMode: isPercent ? SparklineLabelMode.Percent : SparklineLabelMode.UnitSuffix,
+                unitSuffix: isPercent ? "%" : _sparklineMetric.Append,
+                alertThreshold: _sparklineMetric.AlertThreshold);
+        }
+
+        protected virtual void RecordSparklineSample()
+        {
+            SparklineHistory history = _sparkline;
+            iMetric metric = _sparklineMetric;
+            if (history == null || metric == null)
+            {
+                return;
+            }
+
+            if (history.IsPercentScale)
+            {
+                double pct = metric.HasBar ? metric.BarPercent : metric.nValue;
+                history.Push(pct, pct, metric.IsAlert);
+            }
+            else
+            {
+                double val = metric.Value;
+                history.Push(val, metric.nValue, metric.IsAlert, metric.Append);
+            }
+        }
+
         private bool _disposed { get; set; } = false;
     }
 
@@ -327,6 +467,7 @@ namespace SidebarDiagnostics.Monitoring
     {
         public OHMMonitor(MonitorType type, string id, string name, IHardware hardware, IHardware board, MetricConfig[] metrics, ConfigParam[] parameters) : base(id, name, parameters.GetValue<bool>(ParamKey.HardwareNames))
         {
+            _monitorType = type;
             _hardware = hardware;
 
             UpdateHardware();
@@ -984,6 +1125,60 @@ namespace SidebarDiagnostics.Monitoring
 
             Metrics = _sensorList.ToArray();
         }
+
+        protected override iMetric SelectSparklineMetric()
+        {
+            iMetric[] metrics = Metrics;
+            if (metrics == null || metrics.Length == 0)
+            {
+                return base.SelectSparklineMetric();
+            }
+
+            switch (_monitorType)
+            {
+                case MonitorType.CPU:
+                    return FindMetric(metrics, MetricKey.CPULoad)
+                        ?? FindMetric(metrics, MetricKey.CPUTemp)
+                        ?? base.SelectSparklineMetric();
+
+                case MonitorType.GPU:
+                    return FindMetric(metrics, MetricKey.GPUCoreLoad)
+                        ?? FindMetric(metrics, MetricKey.GPUVRAMLoad)
+                        ?? FindMetric(metrics, MetricKey.GPUTemp)
+                        ?? base.SelectSparklineMetric();
+
+                case MonitorType.RAM:
+                    return FindMetric(metrics, MetricKey.RAMLoad)
+                        ?? FindMetric(metrics, MetricKey.RAMUsed)
+                        ?? base.SelectSparklineMetric();
+
+                case MonitorType.Battery:
+                    return FindMetric(metrics, MetricKey.BatteryLevel)
+                        ?? base.SelectSparklineMetric();
+
+                case MonitorType.Motherboard:
+                    return FindMetric(metrics, MetricKey.MotherboardTemp)
+                        ?? base.SelectSparklineMetric();
+
+                default:
+                    return base.SelectSparklineMetric();
+            }
+        }
+
+        private static iMetric FindMetric(iMetric[] metrics, MetricKey key)
+        {
+            for (int i = 0; i < metrics.Length; i++)
+            {
+                if (metrics[i] != null && metrics[i].Key == key)
+                {
+                    return metrics[i];
+                }
+            }
+
+            return null;
+        }
+
+        private readonly MonitorType _monitorType;
 
         private IHardware _hardware { get; set; }
 

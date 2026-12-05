@@ -1980,4 +1980,20 @@
     <value>Dark</value>
     <comment>Force dark theme for app windows</comment>
   </data>
+  <data name="SettingsUiMonitorsIntroDrag" xml:space="preserve">
+    <value>Switch monitors on or off. Select one to edit it; drag to change its order on the sidebar.</value>
+    <comment>Monitors list intro description with drag-to-reorder</comment>
+  </data>
+  <data name="SettingsUiDragReorderTooltip" xml:space="preserve">
+    <value>Drag to reorder (Alt+Up / Alt+Down)</value>
+    <comment>Tooltip for drag grip handle on reorderable rows</comment>
+  </data>
+  <data name="SettingsMonitorShowGraph" xml:space="preserve">
+    <value>Show graph</value>
+    <comment>Per-monitor inline sparkline graph toggle label</comment>
+  </data>
+  <data name="SettingsMonitorShowGraphTooltip" xml:space="preserve">
+    <value>Show a compact history graph under this monitor on the sidebar.</value>
+    <comment>Per-monitor inline sparkline graph toggle description/tooltip</comment>
+  </data>
 </root>

@@ -578,31 +578,31 @@
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Top" Margin="10,2,8,10">
                                 <TextBlock Text="{x:Static frame:Resources.SettingsMonitorsTab}" FontSize="15" FontWeight="SemiBold" />
-                                <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="{x:Static frame:Resources.SettingsUiMonitorsIntro}" />
+                                <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0" Text="{x:Static frame:Resources.SettingsUiMonitorsIntroDrag}" />
                             </StackPanel>
                             <ListBox x:Name="MonitorsList" ItemsSource="{Binding Path=MonitorConfig}" SelectedItem="{Binding Path=SelectedMonitorConfig, Mode=TwoWay}" ItemContainerStyle="{StaticResource MasterItem}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" BorderThickness="0" Background="Transparent">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Grid Height="34">
+                                        <Grid Height="34" Background="Transparent">
                                             <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock x:Name="ItemName" Grid.Column="0" Text="{Binding Path=Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                            <StackPanel x:Name="Order" Grid.Column="1" Orientation="Horizontal" Visibility="Hidden">
-                                                <Button Style="{StaticResource IconButton}" Width="24" Height="26" FontSize="10" Content="&#xE70E;" Click="MonitorUp_Click" ToolTip="{x:Static frame:Resources.SettingsUiMoveUpTooltip}" />
-                                                <Button Style="{StaticResource IconButton}" Width="24" Height="26" FontSize="10" Content="&#xE70D;" Click="MonitorDown_Click" ToolTip="{x:Static frame:Resources.SettingsUiMoveDownTooltip}" />
-                                            </StackPanel>
+                                            <Border x:Name="DragGrip" Grid.Column="0" Tag="DragGrip" Background="Transparent" Padding="3,8,5,8" VerticalAlignment="Center" Cursor="SizeAll" Visibility="Hidden" ToolTip="{x:Static frame:Resources.SettingsUiDragReorderTooltip}">
+                                                <Path Width="6" Height="10" SnapsToDevicePixels="True" Fill="{DynamicResource TextTertiary}"
+                                                      Data="M0,0 H2 V2 H0 Z M4,0 H6 V2 H4 Z M0,4 H2 V6 H0 Z M4,4 H6 V6 H4 Z M0,8 H2 V10 H0 Z M4,8 H6 V10 H4 Z" />
+                                            </Border>
+                                            <TextBlock x:Name="ItemName" Grid.Column="1" Text="{Binding Path=Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                             <CheckBox Grid.Column="2" Style="{StaticResource SwitchCompact}" Margin="6,0,2,0" IsChecked="{Binding Path=Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="{x:Static frame:Resources.SettingsMonitorEnabledTooltip}" />
                                         </Grid>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Path=IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                <Setter TargetName="Order" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="DragGrip" Property="Visibility" Value="Visible" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Path=IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                <Setter TargetName="Order" Property="Visibility" Value="Visible" />
+                                                <Setter TargetName="DragGrip" Property="Visibility" Value="Visible" />
                                                 <Setter TargetName="ItemName" Property="FontWeight" Value="SemiBold" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Path=Enabled}" Value="False">
@@ -632,6 +632,17 @@
                                 <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Path=Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="{x:Static frame:Resources.SettingsMonitorEnabledTooltip}" />
                                 <TextBlock Text="{Binding Path=Name}" FontSize="22" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
+
+                            <!-- inline sparkline graph toggle -->
+                            <Border Style="{StaticResource Card}" Padding="16,4" Margin="0,0,0,12">
+                                <DockPanel Height="44" Background="Transparent" ToolTip="{x:Static frame:Resources.SettingsMonitorShowGraphTooltip}">
+                                    <CheckBox x:Name="ShowGraphSwitch" DockPanel.Dock="Right" Style="{StaticResource SwitchCompact}" IsChecked="{Binding Path=ShowGraph, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{x:Static frame:Resources.SettingsMonitorShowGraph}" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Static frame:Resources.SettingsMonitorShowGraphTooltip}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
 
                             <!-- nothing to configure -->
                             <Border Padding="16,14">
@@ -668,28 +679,40 @@
                                 <TextBlock Text="{x:Static frame:Resources.SettingsProvidersHeader}" Style="{StaticResource GroupHeader}" Margin="2,0,0,4" />
                                 <TextBlock Text="{x:Static frame:Resources.SettingsUsageNote}" Style="{StaticResource Caption}" Margin="2,0,0,10" />
 
-                                <ItemsControl ItemsSource="{Binding Path=HardwareOC}">
+                                <ItemsControl x:Name="AIProvidersList" ItemsSource="{Binding Path=HardwareOC}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Style="{StaticResource Card}" Padding="14,10,14,10">
+                                            <Border x:Name="ProviderCard" Style="{StaticResource Card}" Padding="10,10,14,10">
                                                 <StackPanel>
-                                                    <Grid>
+                                                    <Grid Background="Transparent">
                                                         <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
-                                                        <Border Grid.Column="0" Width="32" Height="32" CornerRadius="7" Background="{DynamicResource SubtleHover}" VerticalAlignment="Center">
-                                                            <Path Width="18" Height="18" Stretch="Uniform" Data="{Binding Path=ID, Converter={StaticResource ProviderGeometry}}" Fill="{Binding Path=ID, Converter={StaticResource ProviderBrush}}" />
+                                                        <Border x:Name="DragGrip" Grid.Column="0" Tag="DragGrip" Background="Transparent" Padding="2,8,6,8" VerticalAlignment="Center" Cursor="SizeAll" Visibility="Hidden" ToolTip="{x:Static frame:Resources.SettingsUiDragReorderTooltip}">
+                                                            <Path Width="6" Height="10" SnapsToDevicePixels="True" Fill="{DynamicResource TextTertiary}"
+                                                                  Data="M0,0 H2 V2 H0 Z M4,0 H6 V2 H4 Z M0,4 H2 V6 H0 Z M4,4 H6 V6 H4 Z M0,8 H2 V10 H0 Z M4,8 H6 V10 H4 Z" />
                                                         </Border>
-                                                        <TextBox Grid.Column="1" Style="{StaticResource InlineEdit}" Text="{Binding Path=Name, Mode=TwoWay}" MinWidth="120" Margin="8,0,8,0" VerticalAlignment="Center" ToolTip="{x:Static frame:Resources.SettingsHardwareNameTooltip}" />
-                                                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <Border Grid.Column="1" Width="32" Height="32" CornerRadius="7" Background="{DynamicResource SubtleHover}" VerticalAlignment="Center">
+                                                            <Path Width="18" Height="18" Stretch="Uniform" Data="{Binding Path=ID, Converter={StaticResource ProviderGeometry}}">
+                                                                <Path.Fill>
+                                                                    <MultiBinding Converter="{StaticResource ProviderBrush}">
+                                                                        <Binding Path="ID" />
+                                                                        <Binding RelativeSource="{RelativeSource AncestorType=Window}" Path="Foreground" />
+                                                                    </MultiBinding>
+                                                                </Path.Fill>
+                                                            </Path>
+                                                        </Border>
+                                                        <TextBox Grid.Column="2" Style="{StaticResource InlineEdit}" Text="{Binding Path=Name, Mode=TwoWay}" MinWidth="120" Margin="8,0,8,0" VerticalAlignment="Center" ToolTip="{x:Static frame:Resources.SettingsHardwareNameTooltip}" />
+                                                        <StackPanel Grid.Column="3" VerticalAlignment="Center">
                                                             <TextBlock Text="{Binding Path=Status, Mode=OneWay}" ToolTip="{Binding Path=Status, Mode=OneWay}" Style="{StaticResource Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                                             <TextBlock Text="{Binding Path=AccountStatus, Mode=OneWay}" ToolTip="{Binding Path=AccountStatus, Mode=OneWay}" Visibility="{Binding Path=AccountStatus, Converter={StaticResource EmptyToCollapsed}}" Style="{StaticResource Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,1,0,0" />
                                                         </StackPanel>
-                                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0">
+                                                        <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="8,0">
                                                             <Button Content="&#xE72C;" Click="HardwareClaudeRenew_Click" ToolTip="{x:Static frame:Resources.SettingsUsageClaudeRenewTooltip}">
                                                                 <Button.Style>
                                                                     <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
@@ -703,13 +726,11 @@
                                                                 </Button.Style>
                                                             </Button>
                                                             <Button Style="{StaticResource IconButton}" Content="&#xE8FA;" Click="HardwareSignIn_Click" ToolTip="{x:Static frame:Resources.UsageSignInTooltip}" />
-                                                            <Button Style="{StaticResource IconButton}" Content="&#xE70E;" FontSize="10" Click="HardwareUp_Click" ToolTip="{x:Static frame:Resources.SettingsUiMoveUpTooltip}" />
-                                                            <Button Style="{StaticResource IconButton}" Content="&#xE70D;" FontSize="10" Click="HardwareDown_Click" ToolTip="{x:Static frame:Resources.SettingsUiMoveDownTooltip}" />
                                                         </StackPanel>
-                                                        <CheckBox Grid.Column="4" Style="{StaticResource SwitchCompact}" IsChecked="{Binding Path=Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="{x:Static frame:Resources.SettingsUsageEnabledTooltip}" />
+                                                        <CheckBox Grid.Column="5" Style="{StaticResource SwitchCompact}" IsChecked="{Binding Path=Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="{x:Static frame:Resources.SettingsUsageEnabledTooltip}" />
                                                     </Grid>
 
-                                                    <StackPanel x:Name="Body" Margin="40,8,0,0">
+                                                    <StackPanel x:Name="Body" Margin="54,8,0,0">
                                                         <ItemsControl ItemsSource="{Binding Path=Bars}" Visibility="{Binding Path=Bars.Count, Converter={StaticResource EmptyToCollapsed}}" ToolTip="{x:Static frame:Resources.SettingsUiHideBarTooltip}">
                                                             <ItemsControl.ItemsPanel>
                                                                 <ItemsPanelTemplate>
@@ -740,6 +761,12 @@
                                                 </StackPanel>
                                             </Border>
                                             <DataTemplate.Triggers>
+                                                <Trigger SourceName="ProviderCard" Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="DragGrip" Property="Visibility" Value="Visible" />
+                                                </Trigger>
+                                                <Trigger SourceName="ProviderCard" Property="IsKeyboardFocusWithin" Value="True">
+                                                    <Setter TargetName="DragGrip" Property="Visibility" Value="Visible" />
+                                                </Trigger>
                                                 <DataTrigger Binding="{Binding Path=Enabled}" Value="False">
                                                     <Setter TargetName="Body" Property="Opacity" Value="0.55" />
                                                 </DataTrigger>
@@ -809,29 +836,29 @@
                                 </StackPanel.Style>
                                 <TextBlock Text="{x:Static frame:Resources.SettingsHardwareHeader}" Style="{StaticResource GroupHeader}" Margin="2,0,0,8" />
                                 <Border Style="{StaticResource Card}" Padding="8,6">
-                                    <ItemsControl ItemsSource="{Binding Path=HardwareOC}">
+                                    <ItemsControl x:Name="HardwareList" ItemsSource="{Binding Path=HardwareOC}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <StackPanel Margin="4,0">
-                                                    <Grid Height="40">
+                                                <StackPanel x:Name="HardwareRowRoot" Margin="4,0" Background="Transparent">
+                                                    <Grid Height="40" Background="Transparent">
                                                         <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="*" />
                                                             <ColumnDefinition Width="Auto" />
                                                             <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBox Grid.Column="0" Style="{StaticResource InlineEdit}" FontWeight="Normal" Text="{Binding Path=Name, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="{x:Static frame:Resources.SettingsHardwareNameTooltip}" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Path=Status, Mode=OneWay}" Visibility="{Binding Path=Status, Converter={StaticResource EmptyToCollapsed}}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0">
-                                                            <Button Style="{StaticResource IconButton}" Content="&#xE70E;" FontSize="10" Click="HardwareUp_Click" ToolTip="{x:Static frame:Resources.SettingsUiMoveUpTooltip}" />
-                                                            <Button Style="{StaticResource IconButton}" Content="&#xE70D;" FontSize="10" Click="HardwareDown_Click" ToolTip="{x:Static frame:Resources.SettingsUiMoveDownTooltip}" />
-                                                        </StackPanel>
+                                                        <Border x:Name="DragGrip" Grid.Column="0" Tag="DragGrip" Background="Transparent" Padding="2,8,6,8" VerticalAlignment="Center" Cursor="SizeAll" Visibility="Hidden" ToolTip="{x:Static frame:Resources.SettingsUiDragReorderTooltip}">
+                                                            <Path Width="6" Height="10" SnapsToDevicePixels="True" Fill="{DynamicResource TextTertiary}"
+                                                                  Data="M0,0 H2 V2 H0 Z M4,0 H6 V2 H4 Z M0,4 H2 V6 H0 Z M4,4 H6 V6 H4 Z M0,8 H2 V10 H0 Z M4,8 H6 V10 H4 Z" />
+                                                        </Border>
+                                                        <TextBox Grid.Column="1" Style="{StaticResource InlineEdit}" FontWeight="Normal" Text="{Binding Path=Name, Mode=TwoWay}" VerticalAlignment="Center" ToolTip="{x:Static frame:Resources.SettingsHardwareNameTooltip}" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Path=Status, Mode=OneWay}" Visibility="{Binding Path=Status, Converter={StaticResource EmptyToCollapsed}}" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="8,0,10,0" />
                                                         <CheckBox Grid.Column="3" Style="{StaticResource SwitchCompact}" IsChecked="{Binding Path=Enabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTip="{x:Static frame:Resources.SettingsHardwareEnabledTooltip}" />
                                                     </Grid>
 
                                                     <!-- Per-hardware metric toggles (wired for Network; generic via HardwareConfig.MetricToggles) -->
                                                     <Border x:Name="HardwareMetricsPanel"
-                                                            Margin="6,0,2,4"
+                                                            Margin="20,0,2,4"
                                                             Padding="0,0,0,4"
                                                             BorderBrush="{DynamicResource Divider}"
                                                             BorderThickness="0,0,0,1"
@@ -862,6 +889,12 @@
                                                     </Border>
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
+                                                    <Trigger SourceName="HardwareRowRoot" Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="DragGrip" Property="Visibility" Value="Visible" />
+                                                    </Trigger>
+                                                    <Trigger SourceName="HardwareRowRoot" Property="IsKeyboardFocusWithin" Value="True">
+                                                        <Setter TargetName="DragGrip" Property="Visibility" Value="Visible" />
+                                                    </Trigger>
                                                     <DataTrigger Binding="{Binding Path=Enabled}" Value="False">
                                                         <Setter TargetName="HardwareMetricsPanel" Property="Opacity" Value="0.55" />
                                                     </DataTrigger>
@@ -919,6 +952,7 @@
                                                 <ContentControl Focusable="False">
                                                     <ContentControl.Style>
                                                         <Style TargetType="{x:Type ContentControl}">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding TypeString}" Value="System.Boolean">
                                                                     <Setter Property="Content">

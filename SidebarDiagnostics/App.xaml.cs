@@ -146,9 +146,7 @@ namespace SidebarDiagnostics
                 miSettings.Header = SidebarDiagnostics.Framework.Resources.ButtonSettings;
             if (menu.Items.Count > 1 && menu.Items[1] is MenuItem miReload)
                 miReload.Header = SidebarDiagnostics.Framework.Resources.ButtonReload;
-            if (menu.Items.Count > 3 && menu.Items[3] is MenuItem miGraph)
-                miGraph.Header = SidebarDiagnostics.Framework.Resources.ButtonGraph;
-            if (menu.Items.Count > 6 && menu.Items[6] is MenuItem miVis)
+            if (menu.Items.Count > 5 && menu.Items[5] is MenuItem miVis)
             {
                 miVis.Header = SidebarDiagnostics.Framework.Resources.ButtonVisibility;
                 if (miVis.Items.Count > 0 && miVis.Items[0] is MenuItem miShow)
@@ -156,9 +154,9 @@ namespace SidebarDiagnostics
                 if (miVis.Items.Count > 1 && miVis.Items[1] is MenuItem miHide)
                     miHide.Header = SidebarDiagnostics.Framework.Resources.ButtonHide;
             }
-            if (menu.Items.Count > 9 && menu.Items[9] is MenuItem miGit)
+            if (menu.Items.Count > 8 && menu.Items[8] is MenuItem miGit)
                 miGit.Header = SidebarDiagnostics.Framework.Resources.ButtonGitHub;
-            if (menu.Items.Count > 10 && menu.Items[10] is MenuItem miClose)
+            if (menu.Items.Count > 9 && menu.Items[9] is MenuItem miClose)
                 miClose.Header = SidebarDiagnostics.Framework.Resources.ButtonClose;
         }
 
@@ -238,18 +236,6 @@ namespace SidebarDiagnostics
             new Settings(sidebar, restore);
 
             _oldWindow.CloseForReplacement();
-        }
-
-        public void OpenGraph()
-        {
-            Sidebar _sidebar = Sidebar;
-
-            if (_sidebar == null || !_sidebar.Ready)
-            {
-                return;
-            }
-
-            new Graph(_sidebar);
         }
 
         private async System.Threading.Tasks.Task CheckPawnIOAsync()
@@ -411,11 +397,6 @@ namespace SidebarDiagnostics
             {
                 _sidebar.ApplyZOrderPolicy();
             }
-        }
-
-        private void Graph_Click(object sender, EventArgs e)
-        {
-            OpenGraph();
         }
 
         private void Visibility_SubmenuOpened(object sender, EventArgs e)
@@ -692,14 +673,6 @@ namespace SidebarDiagnostics
             get
             {
                 return Windows.OfType<Sidebar>().FirstOrDefault();
-            }
-        }
-
-        public IEnumerable<Graph> Graphs
-        {
-            get
-            {
-                return Windows.OfType<Graph>();
             }
         }
 

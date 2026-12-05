@@ -452,6 +452,7 @@ namespace SidebarDiagnostics.Models
         public void Pause()
         {
             ModernBar.AnimationsEnabled = false;
+            Sparkline.RenderingEnabled = false;
             SkeletonShimmer.Instance.Stop();
             AlertBlinker.SetPaused(true);
             Devices.DeviceBatteryService.Instance.Pause();
@@ -462,6 +463,7 @@ namespace SidebarDiagnostics.Models
         public void Resume()
         {
             ModernBar.AnimationsEnabled = true;
+            Sparkline.RenderingEnabled = true;
             AlertBlinker.SetPaused(false);
             Devices.DeviceBatteryService.Instance.Resume();
             if (IsInstantShell && !Ready && DisplayPanels != null && DisplayPanels.Any(p => p != null && p.IsSkeleton))

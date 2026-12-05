@@ -591,10 +591,11 @@ namespace SidebarDiagnostics.Monitoring
 
         private MonitorPanel NewPanel(MonitorConfig config)
         {
+            MonitorPanel panel;
             switch (config.Type)
             {
                 case MonitorType.CPU:
-                    return OHMPanel(
+                    panel = OHMPanel(
                         config.Type,
                         "M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3 M7 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z M10 10h4v4h-4Z",
                         config.Hardware,
@@ -602,9 +603,10 @@ namespace SidebarDiagnostics.Monitoring
                         config.Params,
                         config.Type.GetHardwareTypes()
                         );
+                    break;
 
                 case MonitorType.RAM:
-                    return OHMPanel(
+                    panel = OHMPanel(
                         config.Type,
                         "M4 6h16a1 1 0 0 1 1 1v8H3V7a1 1 0 0 1 1-1Z M6 15v3 M10 15v3 M14 15v3 M18 15v3 M7.5 9v3 M12 9v3 M16.5 9v3",
                         config.Hardware,
@@ -612,9 +614,10 @@ namespace SidebarDiagnostics.Monitoring
                         config.Params,
                         config.Type.GetHardwareTypes()
                         );
+                    break;
 
                 case MonitorType.GPU:
-                    return OHMPanel(
+                    panel = OHMPanel(
                         config.Type,
                         "M3 5v15 M3 7h17a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3 M7 17v3 M11 17v3 M17 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
                         config.Hardware,
@@ -622,9 +625,10 @@ namespace SidebarDiagnostics.Monitoring
                         config.Params,
                         config.Type.GetHardwareTypes()
                         );
+                    break;
 
                 case MonitorType.Motherboard:
-                    return OHMPanel(
+                    panel = OHMPanel(
                         config.Type,
                         "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z M8 9h8v6H8Z M2 9h2 M2 13h2 M20 9h2 M20 13h2 M8 3v2 M12 3v2 M16 3v2 M8 19v2 M12 19v2 M16 19v2",
                         config.Hardware,
@@ -632,9 +636,10 @@ namespace SidebarDiagnostics.Monitoring
                         config.Params,
                         config.Type.GetHardwareTypes()
                         );
+                    break;
 
                 case MonitorType.Battery:
-                    return OHMPanel(
+                    panel = OHMPanel(
                         config.Type,
                         "M7 7h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M20 10v4 M7 10v4",
                         config.Hardware,
@@ -642,48 +647,61 @@ namespace SidebarDiagnostics.Monitoring
                         config.Params,
                         config.Type.GetHardwareTypes()
                         );
+                    break;
 
                 case MonitorType.HD:
-                    return DrivePanel(
+                    panel = DrivePanel(
                         config.Type,
                         config.Hardware,
                         config.Metrics,
                         config.Params
                         );
+                    break;
 
                 case MonitorType.Network:
-                    return NetworkPanel(
+                    panel = NetworkPanel(
                         config.Type,
                         config.Hardware,
                         config.Metrics,
                         config.Params
                         );
+                    break;
 
                 case MonitorType.AIUsage:
-                    return UsagePanel(
+                    panel = UsagePanel(
                         config.Type,
                         config.Hardware,
                         config.Metrics,
                         config.Params
                         );
+                    break;
 
                 case MonitorType.Fans:
-                    return FanPanel(
+                    panel = FanPanel(
                         config.Type,
                         config.Hardware,
                         config.Params
                         );
+                    break;
 
                 case MonitorType.Devices:
-                    return DevicePanel(
+                    panel = DevicePanel(
                         config.Type,
                         config.Hardware,
                         config.Params
                         );
+                    break;
 
                 default:
                     throw new ArgumentException("Invalid MonitorType.");
             }
+
+            if (panel != null && config.ShowGraph)
+            {
+                panel.SetShowGraph(true);
+            }
+
+            return panel;
         }
 
         private MonitorPanel OHMPanel(MonitorType type, string pathData, HardwareConfig[] hardwareConfig, MetricConfig[] metrics, ConfigParam[] parameters, params HardwareType[] hardwareTypes)
@@ -767,11 +785,16 @@ namespace SidebarDiagnostics.Monitoring
                     return null;
                 }
 
-                return new MonitorPanel(
+                MonitorPanel panel = new MonitorPanel(
                     MonitorType.AIUsage,
                     MonitorType.AIUsage.GetDescription(),
                     GetClassicIconPathData(MonitorType.AIUsage),
                     monitors);
+                if (usageCfg.ShowGraph)
+                {
+                    panel.SetShowGraph(true);
+                }
+                return panel;
             }
             catch
             {
@@ -863,6 +886,10 @@ namespace SidebarDiagnostics.Monitoring
                 MonitorPanel newPanel = DevicePanel(devicesCfg.Type, devicesCfg.Hardware, devicesCfg.Params);
                 if (newPanel != null)
                 {
+                    if (devicesCfg.ShowGraph)
+                    {
+                        newPanel.SetShowGraph(true);
+                    }
                     int insertIndex = remaining.Count;
                     var orderedEnabled = config.Where(c => c != null && c.Enabled).OrderByDescending(c => c.Order).ToList();
                     int cfgPos = orderedEnabled.FindIndex(c => c.Type == MonitorType.Devices);
@@ -1041,6 +1068,20 @@ namespace SidebarDiagnostics.Monitoring
 
             SubscribeMonitors(Monitors);
             RefreshHasVisibleContent();
+        }
+
+        public void SetShowGraph(bool enabled)
+        {
+            iMonitor[] monitors = _monitors;
+            if (monitors == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < monitors.Length; i++)
+            {
+                monitors[i]?.SetShowGraph(enabled);
+            }
         }
 
         private void SubscribeMonitors(iMonitor[] monitors)

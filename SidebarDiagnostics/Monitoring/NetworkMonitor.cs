@@ -47,6 +47,7 @@ namespace SidebarDiagnostics.Monitoring
         public NetworkMonitor(NetworkInterface nic, string name, string extIP, MetricConfig[] metrics, bool showName = true, bool roundAll = false, bool useBytes = false, double bandwidthInAlert = 0, double bandwidthOutAlert = 0) : base(nic.Id, name, showName)
         {
             _nic = nic;
+            _useBytes = useBytes;
             _interfaceIndex = ResolveInterfaceIndex(nic);
             LinkSpeedText = FormatLinkSpeed(nic);
 
@@ -100,6 +101,8 @@ namespace SidebarDiagnostics.Monitoring
             LinkSpeedText = linkSpeedText;
             InMetric = inMetric;
             OutMetric = outMetric;
+            string sampleAppend = inMetric?.nAppend ?? outMetric?.nAppend ?? inMetric?.Append ?? outMetric?.Append;
+            _useBytes = !string.IsNullOrEmpty(sampleAppend) && sampleAppend.IndexOf("B/s", StringComparison.Ordinal) >= 0;
 
             var list = new List<iMetric>();
             if (extraMetrics != null) list.AddRange(extraMetrics);
@@ -394,6 +397,40 @@ namespace SidebarDiagnostics.Monitoring
             base.Update();
         }
 
+        protected override SparklineHistory CreateSparklineHistory()
+        {
+            if (InMetric == null && OutMetric == null)
+            {
+                return base.CreateSparklineHistory();
+            }
+
+            return new SparklineHistory(
+                isDualSeries: true,
+                isPercentScale: false,
+                labelMode: _useBytes ? SparklineLabelMode.ThroughputBytesPerSecK : SparklineLabelMode.ThroughputBitsPerSecK,
+                unitSuffix: _useBytes ? " KB/s" : " kbps");
+        }
+
+        protected override void RecordSparklineSample()
+        {
+            SparklineHistory history = Sparkline;
+            if (history == null)
+            {
+                return;
+            }
+
+            if (history.IsDualSeries)
+            {
+                double down = InMetric != null ? Math.Max(0d, InMetric.nValue) : 0d;
+                double up = OutMetric != null ? Math.Max(0d, OutMetric.nValue) : 0d;
+                bool isAlert = (InMetric != null && InMetric.IsAlert) || (OutMetric != null && OutMetric.IsAlert);
+                history.PushDual(down, up, isAlert);
+                return;
+            }
+
+            base.RecordSparklineSample();
+        }
+
         private static string GetAdapterIPAddress(NetworkInterface nic)
         {
             foreach (IPAddressInformation unicast in nic.GetIPProperties().UnicastAddresses)
@@ -441,6 +478,8 @@ namespace SidebarDiagnostics.Monitoring
         public iMetric OutMetric { get; private set; }
 
         private NetworkInterface _nic { get; set; }
+
+        private readonly bool _useBytes;
 
         private readonly uint _interfaceIndex;
 

@@ -104,7 +104,6 @@
                         <MenuItem Header="{x:Static frame:Resources.ButtonSettings}" Click="Settings_Click" />
                         <MenuItem Header="{x:Static frame:Resources.ButtonReload}" Click="Reload_Click" />
                         <MenuItem Header="Reset Position" Click="ResetPosition_Click" />
-                        <MenuItem Header="{x:Static frame:Resources.ButtonGraph}" Click="Graph_Click" />
                         <Separator />
                         <MenuItem Header="Always On Top" IsCheckable="True" IsChecked="{Binding Source={x:Static frame:Settings.Instance}, Path=AlwaysTop, Mode=TwoWay}" Click="AlwaysTop_Click" />
                         <MenuItem Header="{x:Static frame:Resources.ButtonVisibility}" SubmenuOpened="Visibility_SubmenuOpened">
@@ -376,6 +375,36 @@
                 </Style.Triggers>
             </Style>
 
+            <!-- slim progress bar under fan metrics in Classic theme -->
+            <Style x:Key="FanBar" TargetType="{x:Type ProgressBar}">
+                <Setter Property="Minimum" Value="0" />
+                <Setter Property="Maximum" Value="100" />
+                <Setter Property="Height" Value="3" />
+                <Setter Property="Margin" Value="0,3,0,2" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="Foreground" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=FontColor, Mode=OneWay}" />
+                <Setter Property="Background" Value="#26FFFFFF" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type ProgressBar}">
+                            <Border Name="PART_Track" CornerRadius="1.5" Background="{TemplateBinding Background}">
+                                <Border Name="PART_Indicator" CornerRadius="1.5" Background="{TemplateBinding Foreground}" HorizontalAlignment="Left" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Path=IsAlert, Mode=OneWay}" Value="True">
+                                    <Setter Property="Foreground" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=AlertFontColor, Mode=OneWay}" />
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Source={x:Static frame:Settings.Instance}, Path=ShowAccentBars, Mode=OneWay}" Value="True">
+                        <Setter Property="Foreground" Value="{Binding Source={x:Static frame:Settings.Instance}, Path=AccentColor, Mode=OneWay}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
             <Style x:Key="MonitorPanel" TargetType="{x:Type StackPanel}">
                 <Setter Property="Orientation" Value="Vertical" />
                 <Setter Property="Margin" Value="0,10,0,0" />
@@ -591,7 +620,7 @@
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
                 <Setter Property="Background" Value="Transparent" />
-                <Setter Property="Foreground" Value="#000000" />
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
             </Style>
@@ -709,7 +738,7 @@
                             <Border Name="PART_Track" CornerRadius="2" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding Foreground}" BorderThickness="1">
                                 <Grid>
                                     <Border Name="PART_Indicator" CornerRadius="2,0,0,2" Background="{TemplateBinding Foreground}" BorderBrush="{TemplateBinding Background}" BorderThickness="0" Panel.ZIndex="0" HorizontalAlignment="Left" />
-                                    <Label Content="{TemplateBinding Value, Converter={StaticResource PercentConverter}}" Margin="0" Padding="0,0,0,1" FontSize="12" Foreground="#333333" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Label Content="{TemplateBinding Value, Converter={StaticResource PercentConverter}}" Margin="0" Padding="0,0,0,1" FontSize="12" Foreground="{DynamicResource TextPrimary}" Panel.ZIndex="1" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
                         </ControlTemplate>
@@ -736,25 +765,6 @@
             <Style x:Key="ChangeLogLine" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource ChangeLogBullet}">
                 <Setter Property="Margin" Value="0,0,0,4" />
                 <Setter Property="TextWrapping" Value="Wrap" />
-            </Style>
-
-            <Style x:Key="ChartContent" TargetType="{x:Type DockPanel}">
-                <Setter Property="LastChildFill" Value="True" />
-                <Setter Property="Margin" Value="15,5,15,15" />
-            </Style>
-
-            <Style x:Key="ChartExpander" TargetType="{x:Type Expander}">
-                <Setter Property="Padding" Value="0,5" />
-            </Style>
-
-            <Style x:Key="ChartLabel" TargetType="{x:Type Label}">
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Margin" Value="0,2,15,2" />
-                <Setter Property="MinWidth" Value="60" />
-            </Style>
-
-            <Style x:Key="ChartComboBox" TargetType="{x:Type ComboBox}">
-                <Setter Property="VerticalAlignment" Value="Center" />
             </Style>
 
         </ResourceDictionary>

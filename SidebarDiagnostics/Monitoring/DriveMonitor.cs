@@ -388,6 +388,73 @@ namespace SidebarDiagnostics.Monitoring
             base.Update();
         }
 
+        protected override SparklineHistory CreateSparklineHistory()
+        {
+            _sparkReadMetric = _ioReadMetric;
+            _sparkWriteMetric = _ioWriteMetric;
+
+            if (_sparkReadMetric == null && _sparkWriteMetric == null && Metrics != null)
+            {
+                for (int i = 0; i < Metrics.Length; i++)
+                {
+                    iMetric m = Metrics[i];
+                    if (m == null) continue;
+                    if (m.Key == MetricKey.DriveRead && _sparkReadMetric == null) _sparkReadMetric = m;
+                    else if (m.Key == MetricKey.DriveWrite && _sparkWriteMetric == null) _sparkWriteMetric = m;
+                }
+            }
+
+            if (_sparkReadMetric != null || _sparkWriteMetric != null)
+            {
+                return new SparklineHistory(
+                    isDualSeries: false,
+                    isPercentScale: false,
+                    labelMode: SparklineLabelMode.ThroughputBytesPerSecK,
+                    unitSuffix: " KB/s");
+            }
+
+            if (LoadMetric != null)
+            {
+                return new SparklineHistory(
+                    isDualSeries: false,
+                    isPercentScale: true,
+                    labelMode: SparklineLabelMode.Percent,
+                    unitSuffix: "%",
+                    alertThreshold: LoadMetric.AlertThreshold);
+            }
+
+            return base.CreateSparklineHistory();
+        }
+
+        protected override void RecordSparklineSample()
+        {
+            SparklineHistory history = Sparkline;
+            if (history == null)
+            {
+                return;
+            }
+
+            if (_sparkReadMetric != null || _sparkWriteMetric != null)
+            {
+                double readK = _sparkReadMetric != null ? Math.Max(0d, _sparkReadMetric.nValue) : 0d;
+                double writeK = _sparkWriteMetric != null ? Math.Max(0d, _sparkWriteMetric.nValue) : 0d;
+                bool isAlert = (_sparkReadMetric != null && _sparkReadMetric.IsAlert) ||
+                               (_sparkWriteMetric != null && _sparkWriteMetric.IsAlert);
+                double total = readK + writeK;
+                history.Push(total, total, isAlert);
+                return;
+            }
+
+            if (LoadMetric != null)
+            {
+                double pct = LoadMetric.BarPercent;
+                history.Push(pct, pct, LoadMetric.IsAlert);
+                return;
+            }
+
+            base.RecordSparklineSample();
+        }
+
         private State _status { get; set; }
 
         public State Status
@@ -489,6 +556,10 @@ namespace SidebarDiagnostics.Monitoring
         private BaseMetric _ioReadMetric;
 
         private BaseMetric _ioWriteMetric;
+
+        private iMetric _sparkReadMetric;
+
+        private iMetric _sparkWriteMetric;
 
         private iMetric[] _nonLoadMetrics;
 

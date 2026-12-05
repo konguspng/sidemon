@@ -215,8 +215,6 @@ namespace SidebarDiagnostics
 
             Model?.MonitorManager?.StartOfflineHardwarePrewarm();
 
-            BindGraphs();
-
             ScheduleAutoFit();
 
             CrossfadeReloadOverlay();
@@ -856,8 +854,6 @@ namespace SidebarDiagnostics
 
             Model?.MonitorManager?.StartOfflineHardwarePrewarm();
 
-            BindGraphs();
-
             CrossfadeReloadOverlay();
 
             SettingsRestoreState _restore = App.PendingSettingsRestore;
@@ -1146,19 +1142,6 @@ namespace SidebarDiagnostics
             ApplyScale(_scale, 3.0d);
 
             return _scale;
-        }
-
-        private void BindGraphs()
-        {
-            foreach (Graph _graph in App.Current.Graphs)
-            {
-                _graph.Model.BindData(Model.MonitorManager);
-            }
-        }
-
-        private void GraphButton_Click(object sender, RoutedEventArgs e)
-        {
-            App.Current.OpenGraph();
         }
 
         private void SettingsButton_Click(object sender, RoutedEventArgs e)
@@ -1845,7 +1828,7 @@ namespace SidebarDiagnostics
                 }
             }
 
-            // 3. Hover toolbar (if visible so Settings / Graph / Close remain clickable even when clock is off)
+            // 3. Hover toolbar (if visible so Settings / Close remain clickable even when clock is off)
             if (WindowControls != null && WindowControls.Visibility == Visibility.Visible && WindowControls.ActualWidth >= 1d && WindowControls.ActualHeight >= 1d)
             {
                 AddElementRegionRect(rects, WindowControls, 6d, dpiX, dpiY, winPxW, winPxH, padX: 3d, padY: 2d);
