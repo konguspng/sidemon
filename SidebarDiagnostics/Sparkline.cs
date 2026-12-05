@@ -11,7 +11,22 @@ namespace SidebarDiagnostics
     // while hidden/paused, and geometry rebuilt only when a new sample arrives while visible.
     public sealed class Sparkline : FrameworkElement
     {
-        public static bool RenderingEnabled { get; set; } = true;
+        private static bool _renderingEnabled = true;
+
+        // Raised (on whatever thread flips the flag) when rendering is turned back on, so every
+        // live sparkline redraws immediately instead of waiting for its next sample.
+        public static event Action RenderingResumed;
+
+        public static bool RenderingEnabled
+        {
+            get { return _renderingEnabled; }
+            set
+            {
+                if (_renderingEnabled == value) return;
+                _renderingEnabled = value;
+                if (value) RenderingResumed?.Invoke();
+            }
+        }
 
         private static readonly Color HotColor = Color.FromArgb(0xFF, 0xFF, 0xB0, 0x2E);
         private static readonly Color CritColor = Color.FromArgb(0xFF, 0xFF, 0x4D, 0x4F);
@@ -155,6 +170,8 @@ namespace SidebarDiagnostics
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
+            RenderingResumed -= OnRenderingResumed;
+            RenderingResumed += OnRenderingResumed;
             AttachSubscription(History);
             _dirty = true;
             if (IsVisible && RenderingEnabled)
@@ -165,7 +182,23 @@ namespace SidebarDiagnostics
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
         {
+            RenderingResumed -= OnRenderingResumed;
             DetachSubscription();
+        }
+
+        private void OnRenderingResumed()
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(OnRenderingResumed), System.Windows.Threading.DispatcherPriority.Background);
+                return;
+            }
+
+            _dirty = true;
+            if (IsVisible)
+            {
+                InvalidateVisual();
+            }
         }
 
         private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -269,7 +302,9 @@ namespace SidebarDiagnostics
 
         protected override void OnRender(DrawingContext dc)
         {
-            if (!IsVisible || !RenderingEnabled)
+            // While paused, WPF may still ask for a render pass (layout, DPI, theme): draw the
+            // last geometry instead of nothing, otherwise the graph vanishes until the next sample.
+            if (!IsVisible)
             {
                 return;
             }
@@ -287,10 +322,14 @@ namespace SidebarDiagnostics
                 return;
             }
 
-            bool needRebuild = _dirty ||
+            bool needRebuild = RenderingEnabled && (_dirty ||
                                history.SampleVersion != _lastRenderedVersion ||
                                Math.Abs(width - _lastBuildWidth) > 0.25d ||
-                               Math.Abs(height - _lastBuildHeight) > 0.25d;
+                               Math.Abs(height - _lastBuildHeight) > 0.25d);
+            if (!RenderingEnabled && _lineGeometry == null)
+            {
+                needRebuild = true;
+            }
 
             if (needRebuild)
             {

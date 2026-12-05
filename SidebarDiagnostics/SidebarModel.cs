@@ -449,8 +449,11 @@ namespace SidebarDiagnostics.Models
             }
         }
 
+        private volatile bool _isPaused;
+
         public void Pause()
         {
+            _isPaused = true;
             ModernBar.AnimationsEnabled = false;
             Sparkline.RenderingEnabled = false;
             SkeletonShimmer.Instance.Stop();
@@ -470,6 +473,7 @@ namespace SidebarDiagnostics.Models
 
         public void Resume()
         {
+            _isPaused = false;
             ResumeGlobalRendering();
             if (IsInstantShell && !Ready && DisplayPanels != null && DisplayPanels.Any(p => p != null && p.IsSkeleton))
             {
@@ -694,6 +698,21 @@ namespace SidebarDiagnostics.Models
                 if (_manager != null && !_disposed)
                 {
                     _manager.Update();
+
+                    // This timer only runs while this model is live and not paused. If a stale
+                    // Pause() (an old model during a reload, overlapping pause reasons) left the
+                    // shared rendering flags off, turn them back on so graphs and bar animations
+                    // cannot silently stop while values keep updating.
+                    if (!Sparkline.RenderingEnabled || !ModernBar.AnimationsEnabled || Devices.DeviceBatteryService.Instance.IsPaused)
+                    {
+                        System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (!_disposed && !_isPaused)
+                            {
+                                ResumeGlobalRendering();
+                            }
+                        }));
+                    }
                 }
             }
             catch (Exception ex)

@@ -253,10 +253,18 @@ namespace SidebarDiagnostics.Monitoring
                 DeviceMetric metric = _deviceMetrics[i];
                 DeviceBatteryReading match = null;
 
+                // Match the saved device by its id OR any merge key: the same controller can be
+                // reported under a different primary id (Bluetooth address, container, Gaming.Input,
+                // XInput) depending on which sources answered this poll. Prefer a connected match.
                 for (int j = 0; j < snapshotCount; j++)
                 {
                     DeviceBatteryReading candidate = snapshot[j];
-                    if (candidate != null && string.Equals(candidate.Id, metric.DeviceId, StringComparison.OrdinalIgnoreCase))
+                    if (candidate == null || !ReadingMatches(candidate, metric.DeviceId))
+                    {
+                        continue;
+                    }
+
+                    if (match == null || (!match.IsConnected && candidate.IsConnected))
                     {
                         match = candidate;
                     }
@@ -266,6 +274,32 @@ namespace SidebarDiagnostics.Monitoring
             }
 
             RefreshHasVisibleContent();
+        }
+
+        private static bool ReadingMatches(DeviceBatteryReading reading, string deviceId)
+        {
+            if (string.IsNullOrEmpty(deviceId))
+            {
+                return false;
+            }
+
+            if (string.Equals(reading.Id, deviceId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (reading.MergeKeys != null)
+            {
+                foreach (string key in reading.MergeKeys)
+                {
+                    if (string.Equals(key, deviceId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         public static HardwareConfig[] DiscoverDevices()
