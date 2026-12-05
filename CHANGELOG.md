@@ -2,7 +2,7 @@
 
 This file is the source for GitHub release notes. Keep it updated as changes land; each version section becomes the release body when that version ships.
 
-## 4.6.1 (unreleased)
+## 4.6.1 (released 2026-12-05)
 
 - Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%.
 - Dark mode: fixed black text in the AI usage settings and other settings panels.
