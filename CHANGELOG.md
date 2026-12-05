@@ -10,6 +10,8 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 - Graphs now live inside the sidebar: turn on a small history graph for any monitor (Settings > Monitors > Show graph). The separate graph window is gone.
 - Fans now show a bar like other monitors (relative to the fastest speed seen), with an optional graph.
 - Show desktop (Win+D or the taskbar corner) no longer hides SideMon: it stays on the desktop like part of the wallpaper.
+- RAM: Clock and Voltage now show (from your memory's configured speed and voltage when no live sensor exists), so every RAM toggle has a visible effect.
+- Settings > Monitors: the Show graph switch is now the last item in each monitor's settings.
 
 ## 4.6.0 (released 2026-11-30)
 

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -818,7 +819,7 @@ namespace SidebarDiagnostics.Monitoring
 
         public void InitRAM(IHardware board, MetricConfig[] metrics, bool roundAll)
         {
-            List<OHMMetric> _sensorList = new List<OHMMetric>();
+            List<iMetric> _sensorList = new List<iMetric>();
 
             if (metrics.IsEnabled(MetricKey.RAMClock))
             {
@@ -827,6 +828,12 @@ namespace SidebarDiagnostics.Monitoring
                 if (_ramClock != null)
                 {
                     _sensorList.Add(new OHMMetric(_ramClock, MetricKey.RAMClock, DataType.MHz, null, true));
+                }
+                else if (ModernSystemInfo.GetRamSpeedMTs() > 0)
+                {
+                    // LibreHardwareMonitor has no live memory clock sensor on most systems:
+                    // show the configured speed from SMBIOS instead of silently showing nothing.
+                    _sensorList.Add(new IPMetric(string.Format(CultureInfo.CurrentCulture, "{0} MT/s", ModernSystemInfo.GetRamSpeedMTs()), MetricKey.RAMClock, DataType.MHz));
                 }
             }
 
@@ -847,6 +854,11 @@ namespace SidebarDiagnostics.Monitoring
                 if (_voltage != null)
                 {
                     _sensorList.Add(new OHMMetric(_voltage, MetricKey.RAMVoltage, DataType.Voltage, null, roundAll));
+                }
+                else if (ModernSystemInfo.GetRamVoltageMv() > 0)
+                {
+                    // no board/DIMM voltage sensor: fall back to the SMBIOS configured voltage
+                    _sensorList.Add(new IPMetric(string.Format(CultureInfo.CurrentCulture, "{0:0.00} V", ModernSystemInfo.GetRamVoltageMv() / 1000d), MetricKey.RAMVoltage, DataType.Voltage));
                 }
             }
 

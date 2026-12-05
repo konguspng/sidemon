@@ -634,15 +634,6 @@
                             </DockPanel>
 
                             <!-- inline sparkline graph toggle -->
-                            <Border Style="{StaticResource Card}" Padding="16,4" Margin="0,0,0,12">
-                                <DockPanel Height="44" Background="Transparent" ToolTip="{x:Static frame:Resources.SettingsMonitorShowGraphTooltip}">
-                                    <CheckBox x:Name="ShowGraphSwitch" DockPanel.Dock="Right" Style="{StaticResource SwitchCompact}" IsChecked="{Binding Path=ShowGraph, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="{x:Static frame:Resources.SettingsMonitorShowGraph}" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{x:Static frame:Resources.SettingsMonitorShowGraphTooltip}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
 
                             <!-- nothing to configure -->
                             <Border Padding="16,14">
@@ -983,6 +974,15 @@
                                     </ItemsControl>
                                 </Border>
                             </StackPanel>
+                            <Border Style="{StaticResource Card}" Padding="16,4" Margin="0,12,0,0">
+                                <DockPanel Height="44" Background="Transparent" ToolTip="{x:Static frame:Resources.SettingsMonitorShowGraphTooltip}">
+                                    <CheckBox x:Name="ShowGraphSwitch" DockPanel.Dock="Right" Style="{StaticResource SwitchCompact}" IsChecked="{Binding Path=ShowGraph, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{x:Static frame:Resources.SettingsMonitorShowGraph}" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Static frame:Resources.SettingsMonitorShowGraphTooltip}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

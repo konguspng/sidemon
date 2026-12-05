@@ -13,6 +13,8 @@ namespace SidebarDiagnostics.Monitoring
         private static bool _ramCached;
         private static string _ramHeadline;
         private static double _totalRamGB;
+        private static int _ramSpeedMTs;
+        private static int _ramVoltageMv;
 
         public static string GetCpuCoreThreadSummary()
         {
@@ -52,6 +54,19 @@ namespace SidebarDiagnostics.Monitoring
             return _ramHeadline;
         }
 
+        // SMBIOS configured memory speed (MT/s) and voltage (mV); 0 when unknown.
+        public static int GetRamSpeedMTs()
+        {
+            EnsureRamInfo();
+            return _ramSpeedMTs;
+        }
+
+        public static int GetRamVoltageMv()
+        {
+            EnsureRamInfo();
+            return _ramVoltageMv;
+        }
+
         public static double GetTotalRamGB()
         {
             EnsureRamInfo();
@@ -79,6 +94,8 @@ namespace SidebarDiagnostics.Monitoring
                     ReadSmbiosMemory(out smbiosTotalMB, out ddrType, out speedMTs);
                 }
                 catch { }
+
+                _ramSpeedMTs = speedMTs;
 
                 double displayGB = smbiosTotalMB >= 1024
                     ? Math.Round(smbiosTotalMB / 1024d)
@@ -249,6 +266,16 @@ namespace SidebarDiagnostics.Monitoring
                             if (stickSpeed > speedMTs)
                             {
                                 speedMTs = stickSpeed;
+                            }
+
+                            // SMBIOS 2.8+: configured voltage in millivolts at offset 0x26
+                            if (length >= 0x28)
+                            {
+                                ushort cfgMv = BitConverter.ToUInt16(data, i + 0x26);
+                                if (cfgMv >= 500 && cfgMv <= 3000 && cfgMv > _ramVoltageMv)
+                                {
+                                    _ramVoltageMv = cfgMv;
+                                }
                             }
                         }
                     }
