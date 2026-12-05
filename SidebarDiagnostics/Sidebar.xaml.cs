@@ -209,7 +209,10 @@ namespace SidebarDiagnostics
             }
 
             currentModel.AttachRebuiltMonitorManager(rebuilt);
-            currentModel.Resume();
+            if (!ShouldBePaused)
+            {
+                currentModel.Resume();
+            }
 
             Ready = true;
 
@@ -784,7 +787,16 @@ namespace SidebarDiagnostics
 
             if (Model != null && Model.IsInstantShell)
             {
+                if (!ShouldBePaused)
+                {
+                    SidebarModel.ResumeGlobalRendering();
+                }
+
                 Model.ApplyLiveMonitorManager(liveManager);
+                if (ShouldBePaused)
+                {
+                    Model.Pause();
+                }
                 CompleteModelReady();
             }
             else
@@ -835,8 +847,18 @@ namespace SidebarDiagnostics
 
         private void ModelReady(SidebarModel model)
         {
+            if (!ShouldBePaused)
+            {
+                SidebarModel.ResumeGlobalRendering();
+            }
+
             DataContext = Model = model;
             model.Start();
+
+            if (ShouldBePaused)
+            {
+                model.Pause();
+            }
 
             if (model.MonitorManager != null)
             {

@@ -460,12 +460,17 @@ namespace SidebarDiagnostics.Models
             PauseMonitors();
         }
 
-        public void Resume()
+        internal static void ResumeGlobalRendering()
         {
             ModernBar.AnimationsEnabled = true;
             Sparkline.RenderingEnabled = true;
             AlertBlinker.SetPaused(false);
             Devices.DeviceBatteryService.Instance.Resume();
+        }
+
+        public void Resume()
+        {
+            ResumeGlobalRendering();
             if (IsInstantShell && !Ready && DisplayPanels != null && DisplayPanels.Any(p => p != null && p.IsSkeleton))
             {
                 SkeletonShimmer.Instance.Start();
