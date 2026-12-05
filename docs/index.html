@@ -99,7 +99,13 @@ a.dicon{cursor:pointer}
 .ai .nm{font-weight:600;font-size:12px;white-space:nowrap}
 .ai .nm em{font-style:normal;font-weight:400;color:var(--dim);font-size:10.5px;margin-left:4px}
 .ai .pc{font-weight:600;font-variant-numeric:tabular-nums}
-.q{display:grid;grid-template-columns:48px 1fr 54px;gap:6px;align-items:center;font-size:10.5px;color:var(--dim);margin-left:25px;line-height:1.3}
+.q{display:grid;grid-template-columns:1fr auto auto;gap:0 6px;align-items:center;font-size:10.5px;color:var(--dim);margin-left:25px;line-height:1.3}
+.q b{color:var(--fg,#fff);font-weight:600;font-variant-numeric:tabular-nums}.light .q b{color:#111}
+.q .bar{grid-column:1/-1;margin:1px 0 3px}
+#sb.ab-right .sec{padding:5px 11px 5px 9px}#sb.ab-right .sec::before{left:auto;right:0}
+#sb.ab-outline .sec::before,#sb.ab-off .sec::before{display:none}#sb.ab-off .sec,#sb.ab-outline .sec{padding:5px 9px}
+#sb.ab-outline .sec{border:1.5px solid color-mix(in srgb,var(--accent) 70%,transparent)}
+canvas.spk{display:none;width:100%;height:22px;margin:0 0 2px}#sb.graphs canvas.spk{display:block}
 .q .bar{margin:0}
 .q span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .dev{display:grid;grid-template-columns:16px 1fr auto;gap:7px;align-items:center;line-height:1.45}
@@ -139,10 +145,10 @@ footer a{color:#a9c1ff}
 <div class="stage" id="stage">
   <div class="wall bloom" id="wall"></div>
 
-  <aside class="sidebar glass" id="sb">
+  <aside class="sidebar glass graphs" id="sb">
     <div class="sb-clock"><div class="t" id="sbt">12:00</div><div class="d" id="sbd">Monday, 1 January</div></div>
 
-    <div class="sec"><div class="sh"><svg viewBox="0 0 16 16"><path d="M8 0l1.8 5.2L15 7l-5.2 1.8L8 14l-1.8-5.2L1 7l5.2-1.8z"/></svg>AI usage<small>used &middot; resets in</small></div>
+    <div class="sec"><div class="sh"><svg viewBox="0 0 16 16"><path d="M8 0l1.8 5.2L15 7l-5.2 1.8L8 14l-1.8-5.2L1 7l5.2-1.8z"/></svg>AI usage</div>
       <div id="ai"></div>
     </div>
       <div class="sec"><div class="sh"><svg viewBox="0 0 16 16"><path d="M5 1h1v2h1V1h2v2h1V1h1v2h2v2h2v1h-2v1h2v2h-2v1h2v1h-2v2h-2v2h-1v-2h-1v2H7v-2H6v2H5v-2H3v-2H1v-1h2V9H1V7h2V6H1V5h2V3h2zm0 4v6h6V5z"/></svg>CPU<small id="cpuT">61 &deg;C</small></div>
@@ -164,9 +170,9 @@ footer a{color:#a9c1ff}
     </div>
 
     <div class="sec"><div class="sh"><svg viewBox="0 0 16 16"><path d="M8 6.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM8 1c3 0 3 3.5 1 5.2.6.5 1 .9 1.2 1.5C11.8 5 15 5 15 8s-3.5 3-5.2 1c-.5.6-.9 1-1.5 1.2C11 11.8 11 15 8 15s-3-3.5-1-5.2c-.6-.5-1-.9-1.2-1.5C4.2 11 1 11 1 8s3.5-3 5.2-1c.5-.6.9-1 1.5-1.2C5 4.2 5 1 8 1z"/></svg>Fans<small>ROG Crosshair X870E</small></div>
-      <div class="m"><span>CPU fan</span><b id="f1">1,180 RPM</b></div>
-      <div class="m"><span>AIO pump</span><b id="f2">2,650 RPM</b></div>
-      <div class="m"><span>Case fans (6)</span><b id="f3">940 RPM</b></div>
+      <div class="m"><span>CPU fan</span><b id="f1">1,180 RPM</b></div><div class="bar"><i id="f1B"></i></div>
+      <div class="m"><span>AIO pump</span><b id="f2">2,650 RPM</b></div><div class="bar"><i id="f2B"></i></div>
+      <div class="m"><span>Case fans (6)</span><b id="f3">940 RPM</b></div><div class="bar"><i id="f3B"></i></div>
     </div>
 
     <div class="sec"><div class="sh"><svg viewBox="0 0 16 16"><path d="M2 3h12v10H2zm2 6v2h3V9zm7 0a1 1 0 100 2 1 1 0 000-2z"/></svg>Drives</div>
@@ -213,6 +219,8 @@ footer a{color:#a9c1ff}
     <div class="sbody">
       <div class="row"><label>Style</label><div class="seg" id="style"><button data-v="glass" class="on">Frosted glass</button><button data-v="solid">Solid</button><button data-v="clear">Transparent</button><button data-v="light">Light</button></div></div>
       <div class="row"><label>Accent</label><div class="sw" id="accent"><button data-v="#ff6f91" style="background:#ff6f91" class="on"></button><button data-v="#4cc2ff" style="background:#4cc2ff"></button><button data-v="#7ee787" style="background:#7ee787"></button><button data-v="#ffb02e" style="background:#ffb02e"></button><button data-v="#b48cff" style="background:#b48cff"></button></div></div>
+      <div class="row"><label>Accent bar</label><div class="seg" id="abar"><button data-v="left" class="on">Left</button><button data-v="right">Right</button><button data-v="outline">Outline</button><button data-v="off">Off</button></div></div>
+      <div class="row"><label>Graphs</label><div class="seg" id="graphs"><button data-v="on" class="on">On</button><button data-v="off">Off</button></div></div>
       <div class="row"><label>Dock</label><div class="seg" id="dock"><button data-v="right" class="on">Right</button><button data-v="left">Left</button></div></div>
       <div class="row"><label>Wallpaper</label><div class="seg" id="wp"><button data-v="bloom" class="on">Bloom</button><button data-v="dusk">Dusk</button><button data-v="forest">Forest</button><button data-v="dark">Dark</button></div></div>
       <div class="row"><label>Devices</label><button class="demo" id="connect">&#127918; Connect a controller</button></div>
@@ -250,10 +258,12 @@ footer a{color:#a9c1ff}
     <div class="card"><h3>AI usage limits</h3><p>Claude Code, OpenAI Codex, Gemini / Antigravity, GitHub Copilot, Cursor, Grok and OpenCode Go. 5-hour, weekly and per-model limits, each with a reset countdown, using the login your CLI already has.</p></div>
     <div class="card"><h3>Never a wrong number</h3><p>If a refresh fails, the last good value stays on screen, dimmed, with its age. Values are cached, so they show instantly after a restart.</p></div>
     <div class="card"><h3>CPU and GPU</h3><p>Load, clocks, temperatures, power, VRAM and GPU fan, for Intel, AMD and NVIDIA. Optional FPS from RivaTuner.</p></div>
-    <div class="card"><h3>Fans and pumps</h3><p>CPU fan, AIO pump and every motherboard fan header, each with its own name.</p></div>
+    <div class="card"><h3>Fans and pumps</h3><p>CPU fan, AIO pump and every motherboard fan header, each with its own name and a bar scaled to its fastest speed.</p></div>
+    <div class="card"><h3>Graphs in the sidebar</h3><p>Turn on a slim history graph for any monitor: CPU, GPU, RAM, fans, drives, or download and upload per network adapter. No extra windows.</p></div>
+    <div class="card"><h3>Instant and light</h3><p>Appears instantly with your last layout and fades in live readings. About 110 MB in Task Manager while visible and under 60 MB while hidden or paused, and nothing polls while you game.</p></div>
     <div class="card"><h3>RAM, drives and network</h3><p>Memory use, drive space and read/write speed, and per-adapter upload and download.</p></div>
     <div class="card"><h3>Device batteries</h3><p>Xbox and PlayStation controllers, Bluetooth headphones, mice and keyboards. SideMon asks once when a new device connects, and warns when a battery runs low.</p></div>
-    <div class="card"><h3>Make it yours</h3><p>Real frosted glass, solid, light or fully transparent background. Accent colours, fonts, left or right dock, one-click fit to screen, multi-monitor and high-DPI.</p></div>
+    <div class="card"><h3>Make it yours</h3><p>Modern or Classic theme. Frosted glass (whole sidebar or cards only), solid, light or fully transparent. Accent bar left, right, outline or off; text shadow; accent colours, fonts, worldwide date formats, left or right dock, multi-monitor and high-DPI. Settings in light or dark mode.</p></div>
     <div class="card"><h3>Stays out of the way</h3><p>Click-through mode, global hotkeys, and it pauses during fullscreen games and while the PC is locked.</p></div>
     <div class="card"><h3>Private and free</h3><p>No account, no ads, no telemetry. Your tokens only go to the provider itself. Open source under GPL-3.0, with one-click verified updates.</p></div>
   </div>
@@ -284,8 +294,8 @@ const AI=[
 const ends=AI.map(a=>a.q.map(q=>now+q[2]));
 function fmt(ms){if(ms<0)ms=0;const d=Math.floor(ms/D),h=Math.floor(ms%D/H),m=Math.floor(ms%H/60e3),s=Math.floor(ms%60e3/1e3);return d?`${d}d ${h}h`:h?`${h}h ${m}m`:`${m}m ${s}s`;}
 const cls=v=>v>=85?'crit':v>=70?'hot':'';
-$('ai').innerHTML=AI.map((a,i)=>`<div class="ai"><span class="lg" style="background:${a.c}">${a.l}</span><span class="nm">${a.n}<em>${a.p}</em></span><span class="pc" id="aip${i}"></span></div>`+
-  a.q.map((q,j)=>`<div class="q"><span>${q[0]}</span><div class="bar"><i id="aib${i}_${j}"></i></div><span id="air${i}_${j}"></span></div>`).join('')).join('');
+$('ai').innerHTML=AI.map((a,i)=>`<div class="ai"><span class="lg" style="background:${a.c}">${a.l}</span><span class="nm">${a.n}<em>${a.p}</em></span></div>`+
+  a.q.map((q,j)=>`<div class="q"><span>${q[0]}</span><b id="aiq${i}_${j}"></b><span id="air${i}_${j}"></span><div class="bar"><i id="aib${i}_${j}"></i></div></div>`).join('')).join('');
 
 let s={cpu:23,gpu:87,vr:18.4,ram:41.2,f1:1180,f2:2650,f3:940,nd:842,nu:96,ct:61,gt:64,fps:240};
 const r=(v,a,lo,hi)=>Math.min(hi,Math.max(lo,v+(Math.random()*2-1)*a));
@@ -301,20 +311,34 @@ function step(){
   set('gpuV',s.vr.toFixed(1)+' / 32 GB');w('gpuVB',s.vr/32*100);
   set('gpuC',N(2700+s.gpu*1.8)+' MHz');set('gpuP',Math.round(300+s.gpu*2.6)+' W');set('fps',Math.round(s.fps));
   set('ram',s.ram.toFixed(1)+' / 96 GB');w('ramB',s.ram/96*100);
-  set('f1',N(s.f1)+' RPM');set('f2',N(s.f2)+' RPM');set('f3',N(s.f3)+' RPM');
+  set('f1',N(s.f1)+' RPM');set('f2',N(s.f2)+' RPM');set('f3',N(s.f3)+' RPM');w('f1B',s.f1/1800*100);w('f2B',s.f2/3200*100);w('f3B',s.f3/1600*100);
   set('dio',(Math.random()*2.4+.2).toFixed(1)+' / '+(Math.random()*.8).toFixed(1)+' GB/s');
   set('nd',N(s.nd)+' Mb/s');set('nu',N(s.nu)+' Mb/s');
   const t=Date.now();
   AI.forEach((a,i)=>{a.q.forEach((q,j)=>{if(Math.random()<.06&&q[1]<97)q[1]++;
     w(`aib${i}_${j}`,q[1]);set(`air${i}_${j}`,fmt(ends[i][j]-t));});
-    set(`aip${i}`,a.q[0][1]+'%');});
+    a.q.forEach((q,j)=>set(`aiq${i}_${j}`,q[1]+'%'));});
+  spk('cpuB',s.cpu);spk('gpuB',s.gpu);
 }
+const SP={};
+function spk(anchor,v,v2){let c=SP[anchor];
+  if(!c){const a=$(anchor);let host=a.closest('.bar')||a.closest('.m');c=document.createElement('canvas');c.className='spk';host.after(c);c.h=[];c.h2=[];let q=v;for(let k=0;k<59;k++){q=Math.max(5,Math.min(98,q+(Math.random()*2-1)*4+(v-q)*.08));c.h.unshift(q);}SP[anchor]=c;}
+  c.h.push(v);if(c.h.length>60)c.h.shift();if(v2!=null){c.h2.push(v2);if(c.h2.length>60)c.h2.shift();}
+  if(!$('sb').classList.contains('graphs'))return;
+  const W=c.clientWidth,Hh=22,dpr=devicePixelRatio||1;if(!W)return;c.width=W*dpr;c.height=Hh*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);const acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const line=(arr,col,fill)=>{if(arr.length<2)return;g.beginPath();arr.forEach((y,i)=>{const X=W-(arr.length-1-i)*(W/59),Y=Hh-2-Math.max(0,Math.min(100,y))/100*(Hh-4);i?g.lineTo(X,Y):g.moveTo(X,Y);});
+    g.lineWidth=1.5;g.lineJoin='round';g.strokeStyle=col;g.stroke();if(fill){g.lineTo(W,Hh);g.lineTo(W-(arr.length-1)*(W/59),Hh);g.closePath();const gr=g.createLinearGradient(0,0,0,Hh);gr.addColorStop(0,col+'40');gr.addColorStop(1,col+'00');g.fillStyle=gr;g.fill();}};
+  const last=c.h[c.h.length-1],col=last>=85?'#ff4d4f':last>=70?'#ffb02e':acc;
+  line(c.h,col,true);if(c.h2.length)line(c.h2,'#9aa4b2',false);}
 step();setInterval(step,1000);
 
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   [...$(id).children].forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.v);});}
 seg('style',v=>{$('sb').classList.remove('glass','solid','clear','light');$('sb').classList.add(v);});
 seg('accent',v=>document.documentElement.style.setProperty('--accent',v));
+seg('abar',v=>{const sb=$('sb');sb.classList.remove('ab-left','ab-right','ab-outline','ab-off');sb.classList.add('ab-'+v);});
+seg('graphs',v=>$('sb').classList.toggle('graphs',v==='on'));
 seg('dock',v=>$('sb').classList.toggle('left',v==='left'));
 seg('wp',v=>$('wall').className='wall '+v);
 
