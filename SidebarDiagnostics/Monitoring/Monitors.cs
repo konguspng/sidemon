@@ -821,6 +821,42 @@ namespace SidebarDiagnostics.Monitoring
         {
             List<iMetric> _sensorList = new List<iMetric>();
 
+            // Individual memory sticks (/memory/dimm/N, read over SMBus/SPD): they have no clock,
+            // load or used/free sensors, only the stick's own temperature sensor (DDR5, most DDR4)
+            // and its capacity. Show those instead of an empty card.
+            if (_hardware.Identifier.ToString().IndexOf("/memory/dimm", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                ISensor _dimmTemp = _hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature &&
+                    s.Name.IndexOf("Limit", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    s.Name.IndexOf("Warning", StringComparison.OrdinalIgnoreCase) < 0 &&
+                    s.Name.IndexOf("Resolution", StringComparison.OrdinalIgnoreCase) < 0);
+
+                if (_dimmTemp != null)
+                {
+                    _sensorList.Add(new OHMMetric(_dimmTemp, MetricKey.RAMVoltage, DataType.Celcius, Resources.CPUTempLabel, roundAll));
+                }
+
+                ISensor _dimmCapacity = _hardware.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Data &&
+                    s.Name.IndexOf("Capacity", StringComparison.OrdinalIgnoreCase) >= 0);
+
+                if (_dimmCapacity != null && _dimmCapacity.Value.HasValue && _dimmCapacity.Value.Value > 0)
+                {
+                    double _gb = _dimmCapacity.Value.Value;
+                    if (_gb > 1024d * 1024d) _gb /= 1024d * 1024d * 1024d; // bytes -> GB (LHM 0.9.7+)
+                    _sensorList.Add(new IPMetric(string.Format(CultureInfo.CurrentCulture, "{0:0} GB", _gb), MetricKey.RAMFree, DataType.Gigabyte, Resources.SettingsDimmCapacityLabel));
+                }
+
+                if (_sensorList.Count == 0)
+                {
+                    // no SPD sensors readable (needs admin + PawnIO); say so instead of hiding the stick
+                    _sensorList.Add(new IPMetric(Resources.SettingsDimmNoSensors, MetricKey.RAMFree, DataType.Gigabyte, Resources.CPUTempLabel));
+                }
+
+                Metrics = _sensorList.ToArray();
+                ModernMetrics = Metrics;
+                return;
+            }
+
             if (metrics.IsEnabled(MetricKey.RAMClock))
             {
                 ISensor _ramClock = _hardware.Sensors.Where(s => s.SensorType == SensorType.Clock).FirstOrDefault();

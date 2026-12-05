@@ -9,7 +9,8 @@
       "Fans now show a bar like other monitors (relative to the fastest speed seen), with an optional graph.",
       "Show desktop (Win+D or the taskbar corner) no longer hides SideMon: it stays on the desktop like part of the wallpaper.",
       "RAM: Clock and Voltage now show (from your memory's configured speed and voltage when no live sensor exists), so every RAM toggle has a visible effect.",
-      "Settings > Monitors: the Show graph switch is now the last item in each monitor's settings."
+      "Settings > Monitors: the Show graph switch is now the last item in each monitor's settings.",
+      "RAM: turning on an individual memory stick now shows its temperature and size (temperature needs a stick with a sensor, such as DDR5, and admin rights)."
     ]
   },
   {

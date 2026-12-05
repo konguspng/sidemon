@@ -1996,4 +1996,10 @@
     <value>Show a compact history graph under this monitor on the sidebar.</value>
     <comment>Per-monitor inline sparkline graph toggle description/tooltip</comment>
   </data>
+  <data name="SettingsDimmCapacityLabel" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="SettingsDimmNoSensors" xml:space="preserve">
+    <value>No sensor</value>
+  </data>
 </root>

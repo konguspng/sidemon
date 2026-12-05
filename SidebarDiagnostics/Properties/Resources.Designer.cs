@@ -3323,6 +3323,12 @@ namespace SidebarDiagnostics.Framework {
         public static string SettingsUiDragReorderTooltip {
             get { return ResourceManager.GetString("SettingsUiDragReorderTooltip", resourceCulture); }
         }
+        public static string SettingsDimmCapacityLabel {
+            get { return ResourceManager.GetString("SettingsDimmCapacityLabel", resourceCulture); }
+        }
+        public static string SettingsDimmNoSensors {
+            get { return ResourceManager.GetString("SettingsDimmNoSensors", resourceCulture); }
+        }
         public static string SettingsMonitorShowGraph {
             get { return ResourceManager.GetString("SettingsMonitorShowGraph", resourceCulture); }
         }
