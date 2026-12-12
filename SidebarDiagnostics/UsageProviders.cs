@@ -891,8 +891,37 @@ namespace SidebarDiagnostics.Monitoring.Providers
                 cleaned);
         }
 
+        private static volatile bool _useLegacyUsageCommand;
+
+        // `agy usage --json` wraps the same tab-separated report in {"response": "..."}.
+        internal static string UnwrapJsonUsage(string stdout)
+        {
+            if (string.IsNullOrEmpty(stdout)) return stdout;
+            string trimmed = stdout.TrimStart();
+            if (!trimmed.StartsWith("{", StringComparison.Ordinal)) return stdout;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(trimmed);
+                if (doc.RootElement.TryGetProperty("response", out var resp) && resp.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    return resp.GetString();
+                }
+            }
+            catch { }
+            return stdout;
+        }
+
         internal UsageResult ClassifyAndLogOutcome(int exitCode, bool timedOut, string stdout, string stderr)
         {
+            if (!timedOut && !_useLegacyUsageCommand && exitCode != 0 &&
+                ((stderr ?? string.Empty) + (stdout ?? string.Empty)).IndexOf("unknown", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                // older agy without the `usage` subcommand: use `-p "/usage"` from the next poll on
+                _useLegacyUsageCommand = true;
+            }
+
+            stdout = UnwrapJsonUsage(stdout);
+
             if (!timedOut)
             {
                 var windows = UsageParsers.ParseAgy(stdout);
@@ -951,16 +980,22 @@ namespace SidebarDiagnostics.Monitoring.Providers
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 cts.CancelAfter(runTimeout);
 
+                // agy 1.5.22+ has the documented, script-friendly `agy usage --json` (no model
+                // session, answers in seconds). Older builds only understand `-p "/usage"`.
                 var psi = new ProcessStartInfo
                 {
                     FileName = exe,
-                    Arguments = "-p \"/usage\"",
+                    Arguments = _useLegacyUsageCommand ? "-p \"/usage\"" : "usage --json",
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
                     RedirectStandardInput = true,
                     RedirectStandardError = true,
-                    CreateNoWindow = true
+                    CreateNoWindow = true,
+                    WorkingDirectory = Path.GetTempPath()
                 };
+                // never let a background usage read start a CLI self-update or open a login browser
+                psi.Environment["AGY_CLI_DISABLE_AUTO_UPDATE"] = "true";
+                psi.Environment["BROWSER"] = "none";
 
                 Process process;
                 try

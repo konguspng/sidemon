@@ -6,6 +6,7 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 
 - Modern theme: the plan name next to an AI service (Pro, Max, Team) now lines up with the service name.
 - Antigravity: signing in again is picked up straight away (SideMon now also watches the newer Antigravity sign-in).
+- Antigravity usage now uses agy's documented `agy usage --json` command: it answers in a few seconds instead of timing out, never starts a CLI update and never opens a login page.
 
 ## 4.6.1 (released 2026-12-05)
 
