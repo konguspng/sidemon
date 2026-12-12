@@ -628,6 +628,7 @@ namespace SidebarDiagnostics
         {
             Ready = false;
 
+            Resilience.Stage("sidebar-init");
             Windows.Devices.AddHook(this);
             RegisterDisplayPowerNotification();
 
@@ -637,7 +638,9 @@ namespace SidebarDiagnostics
             // immediately before any hardware initialization begins.
             DataContext = Model = SidebarModel.CreateInstantShell();
 
+            Resilience.Stage("instant-shell");
             await BindSettings(true);
+            Resilience.Stage("settings-bound");
 
             ScheduleAutoFit();
 
@@ -871,6 +874,7 @@ namespace SidebarDiagnostics
 
         private void CompleteModelReady()
         {
+            Resilience.Stage("live-ready");
             StopSlowInitHintTimer();
 
             Ready = true;

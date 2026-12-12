@@ -141,6 +141,83 @@ namespace SidebarDiagnostics
         /// End the process without running the C++/CLI module uninitializers, which is
         /// what raised "Unable to load DLL vcruntime140_cor3.dll" on the way out.
         /// </summary>
+        // ---- Startup breadcrumbs + UI-thread watchdog ----------------------------------------
+        // Writes the last startup stage reached to startup.log (overwritten each launch, a few
+        // lines), so a launch that never shows can be diagnosed. During the first minutes a
+        // background thread pings the UI thread; if it stays frozen it logs the stage and
+        // relaunches SideMon so the user never has to end it from Task Manager.
+
+        private static string _stage = "init";
+        private static readonly object _stageLock = new object();
+        private static volatile bool _uiAlive;
+        private static volatile bool _watchdogStop;
+
+        public static void Stage(string stage)
+        {
+            lock (_stageLock)
+            {
+                _stage = stage;
+                try
+                {
+                    string dir = Utilities.Paths.LocalApp;
+                    Directory.CreateDirectory(dir);
+                    string line = string.Format(System.Globalization.CultureInfo.InvariantCulture, "[{0:yyyy-MM-dd HH:mm:ss.fff}] up={1}s {2}{3}", DateTime.Now, Environment.TickCount64 / 1000, stage, Environment.NewLine);
+                    string file = Path.Combine(dir, "startup.log");
+                    if (stage == "launch") File.WriteAllText(file, line); else File.AppendAllText(file, line);
+                }
+                catch { }
+            }
+        }
+
+        public static void StartUiWatchdog(System.Windows.Threading.Dispatcher dispatcher, TimeSpan window, TimeSpan frozenLimit)
+        {
+            var t = new Thread(() =>
+            {
+                var sw = Stopwatch.StartNew();
+                DateTime lastAlive = DateTime.UtcNow;
+                while (!_watchdogStop && sw.Elapsed < window)
+                {
+                    _uiAlive = false;
+                    try { dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Send, new Action(() => _uiAlive = true)); } catch { return; }
+                    Thread.Sleep(2000);
+                    if (_uiAlive) { lastAlive = DateTime.UtcNow; continue; }
+                    if (DateTime.UtcNow - lastAlive >= frozenLimit)
+                    {
+                        string stage; lock (_stageLock) { stage = _stage; }
+                        try { Utilities.ErrorLog.Write("Startup watchdog: UI thread frozen for " + (int)frozenLimit.TotalSeconds + " s at stage '" + stage + "' (uptime " + Environment.TickCount64 / 1000 + " s); restarting SideMon."); } catch { }
+                        Stage("watchdog-restart (was: " + stage + ")");
+                        try
+                        {
+                            Process.Start(new ProcessStartInfo(Environment.ProcessPath, "--wait-pid " + Environment.ProcessId) { UseShellExecute = false });
+                        }
+                        catch { }
+                        FastExit(3);
+                    }
+                }
+            }) { IsBackground = true, Name = "SideMon startup watchdog", Priority = ThreadPriority.BelowNormal };
+            t.Start();
+        }
+
+        public static void StopUiWatchdog() { _watchdogStop = true; }
+
+        // Called first thing by a relaunched instance: wait (max 15 s) for the frozen one to exit
+        // so the single-instance guard does not reject this launch.
+        public static void WaitForPreviousInstance(string[] args)
+        {
+            try
+            {
+                for (int i = 0; i + 1 < args.Length; i++)
+                {
+                    if (args[i] == "--wait-pid" && int.TryParse(args[i + 1], out int pid))
+                    {
+                        using Process p = Process.GetProcessById(pid);
+                        p.WaitForExit(15000);
+                    }
+                }
+            }
+            catch { }
+        }
+
         public static void FastExit(int code)
         {
             try

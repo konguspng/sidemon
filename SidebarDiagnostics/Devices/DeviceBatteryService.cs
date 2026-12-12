@@ -159,8 +159,14 @@ namespace SidebarDiagnostics.Devices
                 }
 
                 _loopCts = new CancellationTokenSource();
-                HookWgiEvents();
-                _loopTask = Task.Run(() => RunLoopAsync(_loopCts.Token));
+                // Windows.Gaming.Input activation can block for a long time right after boot
+                // (game input services still starting). Never do it on the UI thread or under
+                // the state lock: a stuck hookup froze the whole app (no sidebar, no tray menu).
+                _loopTask = Task.Run(() =>
+                {
+                    HookWgiEvents();
+                    return RunLoopAsync(_loopCts.Token);
+                });
             }
         }
 

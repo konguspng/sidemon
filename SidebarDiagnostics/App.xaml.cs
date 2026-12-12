@@ -22,6 +22,7 @@ namespace SidebarDiagnostics
 
         protected override void OnStartup(StartupEventArgs e)
         {
+            Resilience.WaitForPreviousInstance(e.Args);
             _instanceMutex = new System.Threading.Mutex(true, "Local\\SideMon_InstanceGuard", out bool createdNew);
             if (!createdNew)
             {
@@ -30,6 +31,8 @@ namespace SidebarDiagnostics
             }
 
             base.OnStartup(e);
+
+            Resilience.Stage("launch");
 
             // BOOT HARDENING: wait for the shell/disk after a fresh boot, then pin lazy DLLs
             Resilience.WaitForBootSettle();
@@ -41,6 +44,10 @@ namespace SidebarDiagnostics
             DispatcherUnhandledException += (s, ev) => { if (Resilience.IsAssemblyLoadFailure(ev.Exception)) { ErrorLog.Write(ev.Exception); ev.Handled = true; return; } AppDomain_Error(s, new UnhandledExceptionEventArgs(ev.Exception, true)); ev.Handled = true; };
             System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, ev) => { AppDomain_Error(s, new UnhandledExceptionEventArgs(ev.Exception, true)); ev.SetObserved(); };
             #endif
+
+            Resilience.Stage("boot-settled");
+            // frozen UI for 45 s during the first 5 minutes -> log the stage and relaunch
+            Resilience.StartUiWatchdog(Dispatcher, TimeSpan.FromMinutes(5), TimeSpan.FromSeconds(45));
 
             // LANGUAGE
             Culture.SetDefault();
@@ -56,6 +63,8 @@ namespace SidebarDiagnostics
             Version _version = Assembly.GetExecutingAssembly().GetName().Version;
             string _vstring = _version.ToString(3);
 
+            Resilience.Stage("settings-loaded");
+
             // TRAY ICON
             TrayIcon = (TaskbarIcon)FindResource("TrayIcon");
             TrayIcon.ToolTipText = string.Format("{0} v{1}", Framework.Resources.AppName, _vstring);
@@ -67,6 +76,8 @@ namespace SidebarDiagnostics
             {
                 _ = StartUpdateCheckLoop();
             }
+
+            Resilience.Stage("tray-ready");
 
             // START APP
             if (Framework.Settings.Instance.InitialSetup)
@@ -89,6 +100,7 @@ namespace SidebarDiagnostics
             {
                 Dispatcher.BeginInvoke(DispatcherPriority.Normal, (Action)(() =>
                 {
+                    Resilience.Stage("pawnio-check");
                     _ = CheckPawnIOAsync();
                 }));
             });
@@ -123,13 +135,16 @@ namespace SidebarDiagnostics
                 new ChangeLog(_version).Show();
             }
 
+            Resilience.Stage("sidebar-create");
             new Sidebar(openSettings, Framework.Settings.Instance.InitiallyHidden).Show();
+            Resilience.Stage("sidebar-shown");
 
             RefreshIcon();
             RefreshFpsOverlay();
 
             SidebarDiagnostics.Devices.DevicePromptHost.Instance.Start();
             SidebarDiagnostics.Devices.DeviceBatteryService.Instance.Start();
+            Resilience.Stage("devices-started");
         }
 
         public static void RefreshIcon()

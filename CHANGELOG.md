@@ -14,6 +14,7 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 - Settings > Monitors: the Show graph switch is now the last item in each monitor's settings.
 - RAM: turning on an individual memory stick now shows its temperature and size (temperature needs a stick with a sensor, such as DDR5, and admin rights).
 - Fans: the long motherboard model name is no longer shown as the Fans headline unless Show hardware names is on.
+- Startup: fixed SideMon sometimes loading after a reboot without showing the sidebar or opening its tray menu. Game-controller setup no longer runs on the UI thread, and if startup ever freezes SideMon now restarts itself automatically.
 
 ## 4.6.0 (released 2026-11-30)
 
