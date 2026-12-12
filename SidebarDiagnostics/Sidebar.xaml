@@ -828,18 +828,14 @@
                                                               Data="{Binding Path=IconGeometry, Mode=OneWay}"
                                                               Fill="{Binding Path=BadgeForeground, Mode=OneWay}" />
                                                     </Border>
-                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Path=ProviderName, Mode=OneWay}"
-                                                                   Style="{StaticResource ModernBaseText}"
-                                                                   FontWeight="SemiBold"
-                                                                   TextWrapping="NoWrap" />
-                                                        <TextBlock Text="{Binding Path=PlanName, Mode=OneWay}"
-                                                                   Style="{StaticResource ModernSubDimText}"
-                                                                   Margin="4,0,0,0"
-                                                                   TextWrapping="NoWrap"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   Visibility="{Binding Path=HasPlanName, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
-                                                    </StackPanel>
+                                                    <!-- one TextBlock with Runs so the smaller plan text shares the name's baseline -->
+                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                                                               Style="{StaticResource ModernBaseText}"
+                                                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis">
+                                                        <Run Text="{Binding Path=ProviderName, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Path=PlanName, Mode=OneWay}"
+                                                             Foreground="{Binding Source={x:Static frame:Settings.Instance}, Path=ModernDimForegroundBrush, Mode=OneWay}"
+                                                             FontSize="{Binding Source={x:Static frame:Settings.Instance}, Path=FontSetting.ModernSubFontSize, Mode=OneWay}" />
+                                                    </TextBlock>
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
                                                         <Button Command="{Binding SignInCommand}"
                                                                 ToolTip="{Binding Path=SignInTooltip, Mode=OneWay}"

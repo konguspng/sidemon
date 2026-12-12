@@ -1,5 +1,11 @@
 [
   {
+    "Version": "4.6.2",
+    "Changes": [
+      "Modern theme: the plan name next to an AI service (Pro, Max, Team) now lines up with the service name."
+    ]
+  },
+  {
     "Version": "4.6.1",
     "Changes": [
       "Modern theme: fixed an AI usage bar staying full and red after the limit reset to 0%.",
