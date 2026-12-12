@@ -2,7 +2,8 @@
   {
     "Version": "4.6.2",
     "Changes": [
-      "Modern theme: the plan name next to an AI service (Pro, Max, Team) now lines up with the service name."
+      "Modern theme: the plan name next to an AI service (Pro, Max, Team) now lines up with the service name.",
+      "Antigravity: signing in again is picked up straight away (SideMon now also watches the newer Antigravity sign-in)."
     ]
   },
   {

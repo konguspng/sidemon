@@ -5,6 +5,7 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 ## 4.6.2 (unreleased)
 
 - Modern theme: the plan name next to an AI service (Pro, Max, Team) now lines up with the service name.
+- Antigravity: signing in again is picked up straight away (SideMon now also watches the newer Antigravity sign-in).
 
 ## 4.6.1 (released 2026-12-05)
 

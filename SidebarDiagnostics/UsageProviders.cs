@@ -724,7 +724,10 @@ namespace SidebarDiagnostics.Monitoring.Providers
         // agy (Antigravity) keeps its login in Windows Credential Manager
         public string CredentialSignature()
         {
-            return ProviderHelper.CredentialManagerSignature("gemini:antigravity");
+            // Newer Antigravity builds store the login as "gemini:antigravity-unified"; older ones
+            // as "gemini:antigravity". Watch both so signing in again refreshes usage at once.
+            return ProviderHelper.CredentialManagerSignature("gemini:antigravity-unified") + "|" +
+                   ProviderHelper.CredentialManagerSignature("gemini:antigravity");
         }
 
         private static string FindLatestLogPath()
