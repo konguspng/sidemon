@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -274,7 +275,10 @@ namespace SidebarDiagnostics.Monitoring.Providers
             catch { }
 
             var def = ProviderHelper.ResolvePath(@"%USERPROFILE%\.claude\.credentials.json");
-            return File.Exists(def) ? def : null;
+            if (File.Exists(def)) return def;
+
+            // Claude Code signed in inside WSL (only checked while WSL is already running)
+            return WslHelper.FindFile(@".claude\.credentials.json");
         }
 
         public bool IsInstalled()
@@ -1080,6 +1084,12 @@ namespace SidebarDiagnostics.Monitoring.Providers
             if (custom != null) paths.Add(custom);
             paths.Add(ProviderHelper.ResolvePath(@"%CODEX_HOME%\auth.json"));
             paths.Add(ProviderHelper.ResolvePath(@"%USERPROFILE%\.codex\auth.json"));
+            if (!paths.Any(File.Exists))
+            {
+                // Codex signed in inside WSL (only checked while WSL is already running)
+                string _wsl = WslHelper.FindFile(@".codex\auth.json");
+                if (_wsl != null) paths.Add(_wsl);
+            }
             return paths;
         }
 
@@ -1588,12 +1598,27 @@ namespace SidebarDiagnostics.Monitoring.Providers
 
         public UsageDetection Detect()
         {
-            return IsInstalled() ? UsageDetection.DetectedNoUsageApi : UsageDetection.NotInstalled;
+            return IsInstalled() ? UsageDetection.Detected : UsageDetection.NotInstalled;
         }
 
-        public Task<UsageResult> FetchAsync(CancellationToken ct)
+        public async Task<UsageResult> FetchAsync(CancellationToken ct)
         {
-            return Task.FromResult(UsageResult.Fail(UsageStatus.NoUsageApi));
+            string _path = ProviderHelper.ResolveCustomFile(CustomPath, "oauth_creds.json") ?? ProviderHelper.ResolvePath(@"%USERPROFILE%\.gemini\oauth_creds.json");
+            if (!File.Exists(_path)) return UsageResult.Fail(UsageStatus.NotInstalled);
+            try
+            {
+                var _result = await GeminiQuota.FetchAsync(_path, ct).ConfigureAwait(false);
+                if (_result.Status == UsageStatus.Ok) _result.Account = ReadAccount();
+                return _result;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                return UsageResult.Fail(UsageStatus.Error);
+            }
         }
     }
 

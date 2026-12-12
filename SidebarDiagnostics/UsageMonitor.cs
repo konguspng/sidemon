@@ -806,7 +806,7 @@ namespace SidebarDiagnostics.Monitoring
                 case "completions":
                     return 3;
 
-                case string _s when _s.StartsWith("model:", StringComparison.Ordinal):
+                case string _s when _s.StartsWith("model:", StringComparison.Ordinal) || _s.StartsWith("name:", StringComparison.Ordinal):
                     return 20;
 
                 default:
@@ -846,6 +846,9 @@ namespace SidebarDiagnostics.Monitoring
 
                 case "credits":
                     return Resources.UsageSlotCredits;
+
+                case string _n when _n.StartsWith("name:", StringComparison.Ordinal):
+                    return _n.Substring(5);
 
                 case string _s when _s.StartsWith("model:", StringComparison.Ordinal):
                     string _model = _s.Substring(6);

@@ -1261,7 +1261,7 @@
     <value>Custom path (optional)</value>
   </data>
   <data name="SettingsUsageCustomPathTooltip" xml:space="preserve">
-    <value>Only needed for unusual setups: a file or folder holding this tool's login file (or the agy executable). Leave empty to use the default locations.</value>
+    <value>Only needed for unusual setups: a file or folder holding this tool's login file (or the agy executable). Leave empty to use the default locations. For z.ai, Kimi Code, MiniMax and OpenRouter, paste your API key here (or the path to a text file that holds it).</value>
   </data>
   <data name="UsageAppliesAfterSave" xml:space="preserve">
     <value>Applies after Save</value>

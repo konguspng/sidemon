@@ -7,6 +7,9 @@ This file is the source for GitHub release notes. Keep it updated as changes lan
 - Modern theme: the plan name next to an AI service (Pro, Max, Team) now lines up with the service name.
 - Antigravity: signing in again is picked up straight away (SideMon now also watches the newer Antigravity sign-in).
 - Antigravity usage now uses agy's documented `agy usage --json` command: it answers in a few seconds instead of timing out, never starts a CLI update and never opens a login page.
+- New AI usage providers: z.ai (GLM Coding Plan), Kimi Code, MiniMax and OpenRouter (key spending cap and credit balance). Add your API key in Settings > Monitors > AI Usage > Advanced > Custom path, or set Z_AI_API_KEY, KIMI_CODE_API_KEY, MINIMAX_API_KEY or OPENROUTER_API_KEY.
+- Gemini CLI: shows Pro, Flash and Flash Lite quota from Google's quota service using the Gemini CLI sign-in, renewing the session in memory when it expires (Google no longer serves this for personal AI Pro/Ultra accounts; Standard and Enterprise work).
+- Claude Code and Codex signed in inside WSL are now found too (only looked up while WSL is already running, so SideMon never starts it).
 
 ## 4.6.1 (released 2026-12-05)
 

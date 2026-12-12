@@ -372,7 +372,11 @@ namespace SidebarDiagnostics.Monitoring
             new Providers.GeminiProvider(),
             new Providers.CursorProvider(),
             new Providers.GrokProvider(),
-            new Providers.OpenCodeGoProvider()
+            new Providers.OpenCodeGoProvider(),
+            new Providers.ZaiProvider(),
+            new Providers.KimiProvider(),
+            new Providers.MiniMaxProvider(),
+            new Providers.OpenRouterProvider()
         };
 
         public static IUsageProvider Find(string id)
