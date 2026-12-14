@@ -2,7 +2,7 @@
 
 This file is the source for GitHub release notes. Keep it updated as changes land; each version section becomes the release body when that version ships.
 
-## 4.6.3 (unreleased)
+## 4.6.3 (released 2026-12-14)
 
 - WacOS: the sidebar no longer disappears behind WacOS's desktop. SideMon now recognises it as the desktop and sits on top of it, still below your app windows.
 - Fixed the clock sometimes freezing. The clock now keeps running while SideMon is paused (fullscreen app, locked screen, display off), and it no longer waits for an idle moment to tick.
