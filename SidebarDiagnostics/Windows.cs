@@ -407,6 +407,12 @@ namespace SidebarDiagnostics.Windows
                     {
                         _sidebar.SetTop(false);
                     }
+                    else if (IsThirdPartyDesktopAbove(_sidebarHwnd.Value))
+                    {
+                        // a replacement shell (WacOS) restacked its desktop over SideMon:
+                        // re-pin SideMon just above it
+                        _sidebar.SetBottom(false);
+                    }
                 }
                 else
                 {
@@ -418,17 +424,15 @@ namespace SidebarDiagnostics.Windows
             }
         }
 
-        // the nearest desktop window (Progman, or the visible WorkerW hosting the icons) above hwnd
+        // the nearest desktop window (Progman, the visible WorkerW hosting the icons, or a
+        // replacement shell's desktop such as WacOS) above hwnd
         public static IntPtr FindDesktopAbove(IntPtr hwnd)
         {
             int _guard = 0;
 
             for (IntPtr _w = DesktopNative.GetWindow(hwnd, 3 /* GW_HWNDPREV */); _w != IntPtr.Zero && _guard < 4000; _w = DesktopNative.GetWindow(_w, 3), _guard++)
             {
-                string _class = GetWindowClass(_w);
-
-                if (string.Equals(_class, PROGMAN, StringComparison.Ordinal) ||
-                    (string.Equals(_class, WORKERW, StringComparison.Ordinal) && DesktopNative.IsWindowVisible(_w)))
+                if (IsDesktopWindow(_w))
                 {
                     return _w;
                 }
@@ -437,9 +441,180 @@ namespace SidebarDiagnostics.Windows
             return IntPtr.Zero;
         }
 
+        private static bool IsDesktopWindow(IntPtr hwnd)
+        {
+            string _class = GetWindowClass(hwnd);
+
+            return string.Equals(_class, PROGMAN, StringComparison.Ordinal) ||
+                (string.Equals(_class, WORKERW, StringComparison.Ordinal) && DesktopNative.IsWindowVisible(hwnd)) ||
+                IsThirdPartyDesktop(hwnd, _class);
+        }
+
+        // Desktop windows of replacement shells (WacOS draws its own wallpaper/desktop,
+        // class "SequoiaMesa", one per monitor). They are ordinary non-topmost windows
+        // covering the whole monitor, so a sidebar pinned with HWND_BOTTOM ends up hidden
+        // UNDER them. Matched by class only: a generic "full-screen tool popup" rule also
+        // matched WacOS's shadow window behind maximized apps (MacJanelaSombra), which
+        // would have put SideMon above real app windows.
+        private static readonly string[] THIRDPARTYDESKTOPS = { "SequoiaMesa" };
+
+        private static bool IsThirdPartyDesktop(IntPtr hwnd, string cls = null)
+        {
+            try
+            {
+                if (_sidebarHwnd.HasValue && hwnd == _sidebarHwnd.Value)
+                {
+                    return false;
+                }
+
+                cls = cls ?? GetWindowClass(hwnd);
+
+                if (Array.IndexOf(THIRDPARTYDESKTOPS, cls) < 0)
+                {
+                    return false;
+                }
+
+                if (!DesktopNative.IsWindowVisible(hwnd) || DesktopNative.IsIconic(hwnd))
+                {
+                    return false;
+                }
+
+                long _exstyle = DesktopNative.GetWindowLongPtr(hwnd, -20).ToInt64();
+
+                if ((_exstyle & 8L) != 0L) // WS_EX_TOPMOST
+                {
+                    return false;
+                }
+
+                if (!NativeMethods.GetWindowRect(hwnd, out RECT _rect))
+                {
+                    return false;
+                }
+
+                IntPtr _hmon = NativeMethods.MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+                Monitor.MONITORINFO _info = new Monitor.MONITORINFO();
+                _info.cbSize = Marshal.SizeOf(_info);
+
+                if (_hmon == IntPtr.Zero || !NativeMethods.GetMonitorInfo(_hmon, ref _info))
+                {
+                    return false;
+                }
+
+                if (_rect.Left > _info.Size.Left || _rect.Top > _info.Size.Top || _rect.Right < _info.Size.Right || _rect.Bottom < _info.Size.Bottom)
+                {
+                    return false;
+                }
+
+                int _cloaked = 0;
+                try { DesktopNative.DwmGetWindowAttribute(hwnd, 14, out _cloaked, sizeof(int)); } catch { }
+
+                if (_cloaked != 0)
+                {
+                    return false;
+                }
+
+                // last: the process lookup is the expensive check
+                DesktopNative.GetWindowThreadProcessId(hwnd, out uint _pid);
+
+                return _pid != (uint)Environment.ProcessId && !IsShellProcess(_pid);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // the highest replacement-shell desktop window in the z-order, zero when none
+        public static IntPtr FindThirdPartyDesktop()
+        {
+            IntPtr _found = IntPtr.Zero;
+
+            try
+            {
+                DesktopNative.EnumWindows((hwnd, lparam) =>
+                {
+                    if (IsThirdPartyDesktop(hwnd))
+                    {
+                        _found = hwnd; // EnumWindows walks top to bottom: first match is the highest
+                        return false;
+                    }
+
+                    return true;
+                }, IntPtr.Zero);
+            }
+            catch
+            {
+            }
+
+            return _found;
+        }
+
+        public static bool IsThirdPartyDesktopAbove(IntPtr hwnd)
+        {
+            int _guard = 0;
+
+            for (IntPtr _w = DesktopNative.GetWindow(hwnd, 3 /* GW_HWNDPREV */); _w != IntPtr.Zero && _guard < 4000; _w = DesktopNative.GetWindow(_w, 3), _guard++)
+            {
+                if (IsThirdPartyDesktop(_w))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public static IntPtr GetWindowAbove(IntPtr hwnd)
         {
             return DesktopNative.GetWindow(hwnd, 3 /* GW_HWNDPREV */);
+        }
+
+        // true when the foreground window is a real app (not a desktop window, not
+        // SideMon) that covers the whole monitor SideMon is on
+        public static bool IsFullscreenAppForeground(IntPtr sidebarHwnd)
+        {
+            try
+            {
+                IntPtr _fg = DesktopNative.GetForegroundWindow();
+
+                if (_fg == IntPtr.Zero || _fg == sidebarHwnd || !DesktopNative.IsWindowVisible(_fg) || DesktopNative.IsIconic(_fg))
+                {
+                    return false;
+                }
+
+                if (IsDesktopWindow(_fg))
+                {
+                    return false;
+                }
+
+                DesktopNative.GetWindowThreadProcessId(_fg, out uint _pid);
+
+                if (_pid == (uint)Environment.ProcessId)
+                {
+                    return false;
+                }
+
+                IntPtr _hmon = NativeMethods.MonitorFromWindow(_fg, 2 /* MONITOR_DEFAULTTONEAREST */);
+
+                if (_hmon == IntPtr.Zero || (sidebarHwnd != IntPtr.Zero && _hmon != NativeMethods.MonitorFromWindow(sidebarHwnd, 2)))
+                {
+                    return false;
+                }
+
+                Monitor.MONITORINFO _info = new Monitor.MONITORINFO();
+                _info.cbSize = Marshal.SizeOf(_info);
+
+                if (!NativeMethods.GetMonitorInfo(_hmon, ref _info) || !NativeMethods.GetWindowRect(_fg, out RECT _rect))
+                {
+                    return false;
+                }
+
+                return _rect.Left <= _info.Size.Left && _rect.Top <= _info.Size.Top && _rect.Right >= _info.Size.Right && _rect.Bottom >= _info.Size.Bottom;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         public static bool IsTopMostWindow(IntPtr hwnd)
@@ -447,24 +622,11 @@ namespace SidebarDiagnostics.Windows
             return (DesktopNative.GetWindowLongPtr(hwnd, -20).ToInt64() & 8L) != 0L; // WS_EX_TOPMOST
         }
 
-        // true when the desktop window (Progman, or the visible WorkerW hosting the icons) is
-        // above the given window in the z-order
+        // true when the desktop window (Progman, the visible WorkerW hosting the icons, or a
+        // replacement shell's desktop) is above the given window in the z-order
         public static bool IsDesktopAboveWindow(IntPtr hwnd)
         {
-            int _guard = 0;
-
-            for (IntPtr _w = DesktopNative.GetWindow(hwnd, 3 /* GW_HWNDPREV */); _w != IntPtr.Zero && _guard < 4000; _w = DesktopNative.GetWindow(_w, 3), _guard++)
-            {
-                string _class = GetWindowClass(_w);
-
-                if (string.Equals(_class, PROGMAN, StringComparison.Ordinal) ||
-                    (string.Equals(_class, WORKERW, StringComparison.Ordinal) && DesktopNative.IsWindowVisible(_w)))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return FindDesktopAbove(hwnd) != IntPtr.Zero;
         }
 
         private static void EvaluateDesktop(bool isDesktop)
@@ -688,6 +850,11 @@ namespace SidebarDiagnostics.Windows
                 return false;
             }
 
+            if (IsThirdPartyDesktop(hwnd, _class))
+            {
+                return false;
+            }
+
             // ignore 0x0, tiny, off-screen or minimized windows
             RECT _rect;
             if (NativeMethods.GetWindowRect(hwnd, out _rect))
@@ -730,6 +897,9 @@ namespace SidebarDiagnostics.Windows
 
             [DllImport("user32.dll")]
             public static extern IntPtr GetWindow(IntPtr hWnd, uint uCmd);
+
+            [DllImport("user32.dll")]
+            public static extern IntPtr GetForegroundWindow();
 
             [DllImport("dwmapi.dll")]
             public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out int pvAttribute, int cbAttribute);
@@ -1966,6 +2136,31 @@ namespace SidebarDiagnostics.Windows
 
             SetPos(HWND_FLAG.HWND_NOTOPMOST, activate);
             SetPos(HWND_FLAG.HWND_BOTTOM, activate);
+
+            // A replacement shell (WacOS) keeps its own full-screen desktop window at the
+            // bottom of the normal band; HWND_BOTTOM puts SideMon UNDER it, i.e. invisible.
+            // Sit directly above that desktop instead (still below every app window).
+            IntPtr _desktop = ShowDesktop.FindThirdPartyDesktop();
+
+            if (_desktop != IntPtr.Zero)
+            {
+                IntPtr _self = new WindowInteropHelper(this).Handle;
+                IntPtr _after = ShowDesktop.GetWindowAbove(_desktop);
+
+                if (_after == _self)
+                {
+                    return;
+                }
+
+                if (_after == IntPtr.Zero || ShowDesktop.IsTopMostWindow(_after))
+                {
+                    SetPos(HWND_FLAG.HWND_TOP, activate);
+                }
+                else
+                {
+                    SetPos(_after, activate);
+                }
+            }
         }
 
         // top of the normal band only: stays above the bare desktop but below the
@@ -2378,23 +2573,11 @@ namespace SidebarDiagnostics.Windows
                     case APPBARNOTIFY.ABN_FULLSCREENAPP:
                         if (lParam.ToInt32() == 1)
                         {
-                            _wasTopMost = IsTopMost;
-
-                            if (IsTopMost)
-                            {
-                                SetBottom(false);
-                            }
-
-                            OnFullScreenAppChanged(true);
+                            FullScreenEnter();
                         }
                         else
                         {
-                            if (_wasTopMost)
-                            {
-                                SetTopMost(false);
-                            }
-
-                            OnFullScreenAppChanged(false);
+                            FullScreenLeave();
                         }
                         break;
                 }
@@ -2403,6 +2586,79 @@ namespace SidebarDiagnostics.Windows
             }
 
             return IntPtr.Zero;
+        }
+
+        // The shell's fullscreen notifications are not reliable on their own: it also
+        // fires "enter" for full-screen desktop windows (WacOS's desktop, class
+        // SequoiaMesa), and a "leave" sent while the app bar is being re-registered
+        // (ABN_POSCHANGED -> SetAppBar removes the hook for ~0.6 s) is lost. Either left
+        // SideMon paused for good: clock and sensors frozen until a lock/unlock. So
+        // "enter" is confirmed against the real foreground window, and while paused a
+        // check runs every 2 s and resumes as soon as no fullscreen app is in front.
+        private bool _inFullScreen = false;
+
+        private DispatcherTimer _fullScreenCheck;
+
+        private void FullScreenEnter()
+        {
+            IntPtr _hwnd = new WindowInteropHelper(this).Handle;
+
+            if (!ShowDesktop.IsFullscreenAppForeground(_hwnd))
+            {
+                FullScreenLeave();
+                return;
+            }
+
+            if (!_inFullScreen)
+            {
+                _inFullScreen = true;
+                _wasTopMost = IsTopMost;
+            }
+
+            if (IsTopMost)
+            {
+                SetBottom(false);
+            }
+
+            OnFullScreenAppChanged(true);
+
+            if (_fullScreenCheck == null)
+            {
+                _fullScreenCheck = new DispatcherTimer(DispatcherPriority.Normal) { Interval = TimeSpan.FromSeconds(2) };
+                _fullScreenCheck.Tick += (s, e) =>
+                {
+                    if (!_inFullScreen || !ShowDesktop.IsFullscreenAppForeground(new WindowInteropHelper(this).Handle))
+                    {
+                        FullScreenLeave();
+                    }
+                };
+            }
+
+            _fullScreenCheck.Start();
+        }
+
+        private void FullScreenLeave()
+        {
+            _fullScreenCheck?.Stop();
+
+            if (_inFullScreen)
+            {
+                _inFullScreen = false;
+
+                if (_wasTopMost)
+                {
+                    if (this is Sidebar _sidebar)
+                    {
+                        _sidebar.ApplyZOrderPolicy();
+                    }
+                    else
+                    {
+                        SetTopMost(false);
+                    }
+                }
+            }
+
+            OnFullScreenAppChanged(false);
         }
 
         public bool IsTopMost { get; private set; } = false;

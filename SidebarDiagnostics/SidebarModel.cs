@@ -459,7 +459,9 @@ namespace SidebarDiagnostics.Models
             SkeletonShimmer.Instance.Stop();
             AlertBlinker.SetPaused(true);
             Devices.DeviceBatteryService.Instance.Pause();
-            PauseClock();
+            // The clock is NOT paused: a 1 s text update costs nothing, and every pause
+            // reason (fullscreen, lock, display off) that failed to clear used to leave
+            // a frozen clock on screen.
             PauseMonitors();
         }
 
@@ -555,7 +557,12 @@ namespace SidebarDiagnostics.Models
                 return;
             }
 
-            _clockTimer = new DispatcherTimer(DispatcherPriority.Background);
+            DisposeClock();
+
+            // Normal, not Background: a Background timer only ticks when the dispatcher is
+            // idle, so a busy UI (glass region updates, animations, reloads) could starve
+            // it and the clock visibly stopped.
+            _clockTimer = new DispatcherTimer(DispatcherPriority.Normal);
             _clockTimer.Interval = GetClockInterval(DateTime.Now);
             _clockTimer.Tick += ClockTimer_Tick;
             _clockTimer.Start();
