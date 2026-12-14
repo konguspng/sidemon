@@ -345,7 +345,7 @@ namespace SidebarDiagnostics.Monitoring
 
         public static iMonitor[] GetInstances(HardwareConfig[] hardwareConfig, MetricConfig[] metrics, ConfigParam[] parameters)
         {
-            bool _showName = parameters.GetValue<bool>(ParamKey.HardwareNames);
+            const bool _showName = true; // the service name is always shown on usage cards
             bool _roundAll = parameters.GetValue<bool>(ParamKey.RoundAll);
             int _alert = parameters.GetValue<int>(ParamKey.UsageAlert);
             bool _showSignIn = parameters.Any(p => p.Key == ParamKey.ShowSignInButton) ? parameters.GetValue<bool>(ParamKey.ShowSignInButton) : true;

@@ -81,6 +81,11 @@
     </Window.Resources>
 
     <Grid>
+        <!-- modern colour picker flyout, opened under a colour swatch (ColorBorder_MouseLeftButtonDown) -->
+        <Popup x:Name="ColorPopup" StaysOpen="False" AllowsTransparency="True" Placement="Bottom" HorizontalOffset="-12"
+               PopupAnimation="Fade" Closed="ColorPopup_Closed">
+            <local:ColorPickerFlyout x:Name="ColorPicker" />
+        </Popup>
         <DockPanel x:Name="MainContentPanel" LastChildFill="True">
         <!-- ===== sticky footer ===== -->
         <Border DockPanel.Dock="Bottom" Background="{DynamicResource FooterBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="0,1,0,0" Padding="20,12" CornerRadius="0,0,5,5">

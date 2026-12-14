@@ -87,6 +87,10 @@ namespace SidebarDiagnostics.Monitoring
             }
         }
 
+        // the monitor this parameter belongs to (set by MonitorConfig, not saved)
+        [JsonIgnore]
+        public MonitorType? Owner { get; set; }
+
         [JsonIgnore]
         public Type Type
         {
@@ -113,7 +117,7 @@ namespace SidebarDiagnostics.Monitoring
                 switch (Key)
                 {
                     case ParamKey.HardwareNames:
-                        return Resources.SettingsShowHardwareNames;
+                        return HardwareNamesLabel(Owner) ?? Resources.SettingsShowHardwareNames;
 
                     case ParamKey.UseFahrenheit:
                         return Resources.SettingsUseFahrenheit;
@@ -201,7 +205,7 @@ namespace SidebarDiagnostics.Monitoring
                 switch (Key)
                 {
                     case ParamKey.HardwareNames:
-                        return Resources.SettingsShowHardwareNamesTooltip;
+                        return HardwareNamesTooltip(Owner) ?? Resources.SettingsShowHardwareNamesTooltip;
 
                     case ParamKey.UseFahrenheit:
                         return Resources.SettingsUseFahrenheitTooltip;
@@ -278,6 +282,31 @@ namespace SidebarDiagnostics.Monitoring
                     default:
                         return "Unknown";
                 }
+            }
+        }
+
+        private static string HardwareNamesLabel(MonitorType? owner)
+        {
+            switch (owner)
+            {
+                case MonitorType.CPU: return Resources.SettingsShowNameCPU;
+                case MonitorType.GPU: return Resources.SettingsShowNameGPU;
+                case MonitorType.RAM: return Resources.SettingsShowNameRAM;
+                case MonitorType.Network: return Resources.SettingsShowNameNetwork;
+                case MonitorType.Battery: return Resources.SettingsShowNameBattery;
+                case MonitorType.Motherboard:
+                case MonitorType.Fans: return Resources.SettingsShowNameMotherboard;
+                default: return null;
+            }
+        }
+
+        private static string HardwareNamesTooltip(MonitorType? owner)
+        {
+            switch (owner)
+            {
+                case MonitorType.Network: return Resources.SettingsShowNameNetworkTooltip;
+                case MonitorType.Fans: return Resources.SettingsShowNameFansTooltip;
+                default: return null;
             }
         }
 

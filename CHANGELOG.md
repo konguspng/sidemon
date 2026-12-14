@@ -2,6 +2,13 @@
 
 This file is the source for GitHub release notes. Keep it updated as changes land; each version section becomes the release body when that version ships.
 
+## 4.6.4 (released 2026-12-14)
+
+- New colour picker: clicking a colour swatch in Settings opens a modern picker right under it (colour square, hue slider, hex and RGB boxes, preset colours and your recent colours) instead of the old Windows colour dialog. Colours preview live; Cancel or Esc puts the original back.
+- AI Usage: removed the "Show hardware names" option. It did nothing there: the service name is always shown.
+- Monitor settings now name things for what they show: "Show processor name", "Show graphics card name", "Show adapter names", "Show battery name" and so on instead of a generic "Show hardware names".
+- Clearer option names: "Download speed alert" and "Upload speed alert" (were Bandwidth in/out alert), "Show fan speed in RPM", "Show sign-in button", "Temperature alert (°)".
+
 ## 4.6.3 (released 2026-12-14)
 
 - WacOS: the sidebar no longer disappears behind WacOS's desktop. SideMon now recognises it as the desktop and sits on top of it, still below your app windows.

@@ -843,6 +843,40 @@ namespace SidebarDiagnostics
             }
         }
 
+        private string _colorProperty;
+
+        private string _colorOriginal;
+
+        private bool _colorCommitted;
+
+        private string GetModelColor(string propertyName)
+        {
+            switch (propertyName)
+            {
+                case "BGColor": return Model.BGColor;
+                case "FontColor": return Model.FontColor;
+                case "AlertFontColor": return Model.AlertFontColor;
+                case "AccentColor": return Model.AccentColor;
+                default: return null;
+            }
+        }
+
+        private void SetModelColor(string propertyName, string hex)
+        {
+            if (Model == null || string.Equals(GetModelColor(propertyName), hex, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            switch (propertyName)
+            {
+                case "BGColor": Model.BGColor = hex; break;
+                case "FontColor": Model.FontColor = hex; break;
+                case "AlertFontColor": Model.AlertFontColor = hex; break;
+                case "AccentColor": Model.AccentColor = hex; break;
+            }
+        }
+
         private void ColorBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             var border = sender as Border;
@@ -853,35 +887,70 @@ namespace SidebarDiagnostics
 
             if (Model == null) return;
 
-            string currentColorStr = "";
-            if (propertyName == "BGColor") currentColorStr = Model.BGColor;
-            else if (propertyName == "FontColor") currentColorStr = Model.FontColor;
-            else if (propertyName == "AlertFontColor") currentColorStr = Model.AlertFontColor;
-            else if (propertyName == "AccentColor") currentColorStr = Model.AccentColor;
+            e.Handled = true;
 
-            using (var dialog = new System.Windows.Forms.ColorDialog())
+            if (ColorPopup.IsOpen)
             {
-                dialog.AnyColor = true;
-                dialog.FullOpen = true;
+                ColorPopup.IsOpen = false;
 
-                // Try to parse the existing hex color to set the picker initial state
-                try
+                if (ReferenceEquals(ColorPopup.PlacementTarget, border))
                 {
-                    var drawingColor = System.Drawing.ColorTranslator.FromHtml(currentColorStr);
-                    dialog.Color = drawingColor;
-                }
-                catch { }
-
-                if (dialog.ShowDialog(new Win32Window(new System.Windows.Interop.WindowInteropHelper(this).Handle)) == System.Windows.Forms.DialogResult.OK)
-                {
-                    string hexColor = "#" + dialog.Color.R.ToString("X2") + dialog.Color.G.ToString("X2") + dialog.Color.B.ToString("X2");
-
-                    if (propertyName == "BGColor") Model.BGColor = hexColor;
-                    else if (propertyName == "FontColor") Model.FontColor = hexColor;
-                    else if (propertyName == "AlertFontColor") Model.AlertFontColor = hexColor;
-                    else if (propertyName == "AccentColor") Model.AccentColor = hexColor;
+                    return;
                 }
             }
+
+            if (!_colorPickerHooked)
+            {
+                _colorPickerHooked = true;
+                ColorPicker.ColorChanged += hex =>
+                {
+                    if (_colorProperty != null)
+                    {
+                        SetModelColor(_colorProperty, hex);
+                    }
+                };
+                ColorPicker.CloseRequested += keep =>
+                {
+                    _colorCommitted = keep;
+                    ColorPopup.IsOpen = false;
+                };
+            }
+
+            _colorProperty = propertyName;
+            _colorOriginal = GetModelColor(propertyName);
+            _colorCommitted = true; // clicking outside keeps the colour, like other Windows flyouts
+
+            ColorPicker.Open(_colorOriginal);
+            ColorPopup.PlacementTarget = border;
+            ColorPopup.IsOpen = true;
+
+            Dispatcher.BeginInvoke(new Action(() => ColorPicker.Focus()), System.Windows.Threading.DispatcherPriority.Input);
+        }
+
+        private bool _colorPickerHooked;
+
+        private void ColorPopup_Closed(object sender, EventArgs e)
+        {
+            if (_colorProperty == null)
+            {
+                return;
+            }
+
+            if (_colorCommitted)
+            {
+                string _final = GetModelColor(_colorProperty);
+
+                if (!string.Equals(_final, _colorOriginal, StringComparison.OrdinalIgnoreCase))
+                {
+                    ColorPickerFlyout.AddRecent(_final);
+                }
+            }
+            else
+            {
+                SetModelColor(_colorProperty, _colorOriginal);
+            }
+
+            _colorProperty = null;
         }
 
         private void SettingsModel_PropertyChanged(object sender, PropertyChangedEventArgs e)

@@ -2864,6 +2864,42 @@ namespace SidebarDiagnostics.Framework {
         public static string SettingsUiBgColorDesc {
             get { return ResourceManager.GetString("SettingsUiBgColorDesc", resourceCulture); }
         }
+        public static string SettingsShowNameCPU {
+            get { return ResourceManager.GetString("SettingsShowNameCPU", resourceCulture); }
+        }
+        public static string SettingsShowNameGPU {
+            get { return ResourceManager.GetString("SettingsShowNameGPU", resourceCulture); }
+        }
+        public static string SettingsShowNameRAM {
+            get { return ResourceManager.GetString("SettingsShowNameRAM", resourceCulture); }
+        }
+        public static string SettingsShowNameNetwork {
+            get { return ResourceManager.GetString("SettingsShowNameNetwork", resourceCulture); }
+        }
+        public static string SettingsShowNameBattery {
+            get { return ResourceManager.GetString("SettingsShowNameBattery", resourceCulture); }
+        }
+        public static string SettingsShowNameMotherboard {
+            get { return ResourceManager.GetString("SettingsShowNameMotherboard", resourceCulture); }
+        }
+        public static string SettingsShowNameNetworkTooltip {
+            get { return ResourceManager.GetString("SettingsShowNameNetworkTooltip", resourceCulture); }
+        }
+        public static string SettingsShowNameFansTooltip {
+            get { return ResourceManager.GetString("SettingsShowNameFansTooltip", resourceCulture); }
+        }
+        public static string ColorPickerNew {
+            get { return ResourceManager.GetString("ColorPickerNew", resourceCulture); }
+        }
+        public static string ColorPickerOriginal {
+            get { return ResourceManager.GetString("ColorPickerOriginal", resourceCulture); }
+        }
+        public static string ColorPickerPresets {
+            get { return ResourceManager.GetString("ColorPickerPresets", resourceCulture); }
+        }
+        public static string ColorPickerRecent {
+            get { return ResourceManager.GetString("ColorPickerRecent", resourceCulture); }
+        }
         public static string SettingsUiPickColorTooltip {
             get { return ResourceManager.GetString("SettingsUiPickColorTooltip", resourceCulture); }
         }

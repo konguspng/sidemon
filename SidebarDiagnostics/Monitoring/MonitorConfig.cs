@@ -94,6 +94,8 @@ namespace SidebarDiagnostics.Monitoring
             {
                 _type = value;
 
+                TagParams();
+
                 NotifyPropertyChanged("Type");
             }
         }
@@ -213,7 +215,27 @@ namespace SidebarDiagnostics.Monitoring
             {
                 _params = value;
 
+                TagParams();
+
                 NotifyPropertyChanged("Params");
+            }
+        }
+
+        // lets a parameter word its label for the monitor it belongs to
+        // ("Show adapter names" on Network instead of a generic "Show hardware names")
+        private void TagParams()
+        {
+            if (_params == null)
+            {
+                return;
+            }
+
+            foreach (ConfigParam _p in _params)
+            {
+                if (_p != null)
+                {
+                    _p.Owner = _type;
+                }
             }
         }
 
@@ -475,9 +497,9 @@ namespace SidebarDiagnostics.Monitoring
                             new MetricConfig(MetricKey.UsageWeekly, true),
                             new MetricConfig(MetricKey.UsageMonthly, true)
                         },
-                        Params = new ConfigParam[5]
+                        // no "Show hardware names": usage cards always show the service name
+                        Params = new ConfigParam[4]
                         {
-                            ConfigParam.Defaults.HardwareNames,
                             ConfigParam.Defaults.RoundAll,
                             ConfigParam.Defaults.UsageAlert,
                             ConfigParam.Defaults.ShowSignInButton,

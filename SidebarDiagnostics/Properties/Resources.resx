@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -633,7 +633,7 @@
     <comment>Settings background opacity tooltip</comment>
   </data>
   <data name="SettingsBandwidthInAlert" xml:space="preserve">
-    <value>Bandwidth in alert</value>
+    <value>Download speed alert</value>
     <comment>Settings bandwidth in alert label</comment>
   </data>
   <data name="SettingsBandwidthInAlertTooltip" xml:space="preserve">
@@ -641,7 +641,7 @@
     <comment>Settings bandwidth in alert tooltip</comment>
   </data>
   <data name="SettingsBandwidthOutAlert" xml:space="preserve">
-    <value>Bandwidth out alert</value>
+    <value>Upload speed alert</value>
     <comment>Settings bandwidth out alert label</comment>
   </data>
   <data name="SettingsBandwidthOutAlertTooltip" xml:space="preserve">
@@ -933,7 +933,7 @@
     <comment>Settings sidebar width tooltip</comment>
   </data>
   <data name="SettingsTemperatureAlert" xml:space="preserve">
-    <value>Temperature alert</value>
+    <value>Temperature alert (°)</value>
     <comment>Settings temperature alert label</comment>
   </data>
   <data name="SettingsTemperatureAlertTooltip" xml:space="preserve">
@@ -1001,7 +1001,7 @@
     <comment>Show VRAM as GB/MB tooltip</comment>
   </data>
   <data name="SettingsShowFanRPM" xml:space="preserve">
-    <value>Fan speed in RPM</value>
+    <value>Show fan speed in RPM</value>
     <comment>Show Fan in RPM label</comment>
   </data>
   <data name="SettingsShowFanRPMTooltip" xml:space="preserve">
@@ -1351,7 +1351,7 @@
     <value>Show each AI provider's logo next to its name in the sidebar.</value>
   </data>
   <data name="SettingsShowSignInButton" xml:space="preserve">
-    <value>Show sign-in button on the sidebar</value>
+    <value>Show sign-in button</value>
   </data>
   <data name="SettingsShowSignInButtonTooltip" xml:space="preserve">
     <value>Show a sign-in button on the sidebar usage card when login is expired or not signed in.</value>
@@ -2001,5 +2001,41 @@
   </data>
   <data name="SettingsDimmNoSensors" xml:space="preserve">
     <value>No sensor</value>
+  </data>
+  <data name="SettingsShowNameCPU" xml:space="preserve">
+    <value>Show processor name</value>
+  </data>
+  <data name="SettingsShowNameGPU" xml:space="preserve">
+    <value>Show graphics card name</value>
+  </data>
+  <data name="SettingsShowNameRAM" xml:space="preserve">
+    <value>Show memory name</value>
+  </data>
+  <data name="SettingsShowNameNetwork" xml:space="preserve">
+    <value>Show adapter names</value>
+  </data>
+  <data name="SettingsShowNameBattery" xml:space="preserve">
+    <value>Show battery name</value>
+  </data>
+  <data name="SettingsShowNameMotherboard" xml:space="preserve">
+    <value>Show motherboard name</value>
+  </data>
+  <data name="SettingsShowNameNetworkTooltip" xml:space="preserve">
+    <value>Show each network adapter's name above its readings.</value>
+  </data>
+  <data name="SettingsShowNameFansTooltip" xml:space="preserve">
+    <value>Show the motherboard model as the Fans heading.</value>
+  </data>
+  <data name="ColorPickerNew" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="ColorPickerOriginal" xml:space="preserve">
+    <value>Original (click to restore)</value>
+  </data>
+  <data name="ColorPickerPresets" xml:space="preserve">
+    <value>Presets</value>
+  </data>
+  <data name="ColorPickerRecent" xml:space="preserve">
+    <value>Recent</value>
   </data>
 </root>
