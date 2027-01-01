@@ -2,7 +2,7 @@
 
 This file is the source for GitHub release notes. Keep it updated as changes land; each version section becomes the release body when that version ships.
 
-## 4.6.5 (unreleased)
+## 4.6.5 (released 2027-01-01)
 
 - New: Quiet mode (Settings > Monitors > CPU). For desktops with a loud CPU cooler: at night, when you've stepped away, SideMon switches to a copy of your power plan that caps the CPU (60% by default) and turns off turbo, so the fans slow down while downloads, renders and AI jobs keep running slower. Your previous plan (Balanced, High/Ultimate Performance or a custom one) and Windows power mode come back within seconds of any keyboard or mouse input, when the quiet hours end, or when a game goes fullscreen. Adjustable hours, idle time, CPU limit and turbo; a tray-menu switch; a "Try it for 1 minute" button. Off by default; your own power plans are never edited, and an interrupted session is undone at the next start.
 - Devices: a Bluetooth Xbox controller no longer shows up twice (once by name and once as an unnamed "HID-compliant game controller"); both readings are now recognised as the same controller.
