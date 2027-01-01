@@ -248,6 +248,21 @@ namespace SidebarDiagnostics.Monitoring
         {
             int snapshotCount = snapshot?.Count ?? 0;
 
+            // One physical device = one row. When two saved entries point at the same reading (an
+            // older Gaming.Input id plus the Bluetooth id it now merges into), the entry whose id IS
+            // the reading's primary id keeps it; the other is treated as not connected.
+            var claimedByPrimary = new HashSet<DeviceBatteryReading>();
+            for (int j = 0; j < snapshotCount; j++)
+            {
+                DeviceBatteryReading r = snapshot[j];
+                if (r == null) continue;
+                for (int i = 0; i < _deviceMetrics.Length; i++)
+                {
+                    if (string.Equals(_deviceMetrics[i].DeviceId, r.Id, StringComparison.OrdinalIgnoreCase)) { claimedByPrimary.Add(r); break; }
+                }
+            }
+            var claimedBySecondary = new HashSet<DeviceBatteryReading>();
+
             for (int i = 0; i < _deviceMetrics.Length; i++)
             {
                 DeviceMetric metric = _deviceMetrics[i];
@@ -264,10 +279,21 @@ namespace SidebarDiagnostics.Monitoring
                         continue;
                     }
 
+                    bool isPrimary = string.Equals(candidate.Id, metric.DeviceId, StringComparison.OrdinalIgnoreCase);
+                    if (!isPrimary && (claimedByPrimary.Contains(candidate) || claimedBySecondary.Contains(candidate)))
+                    {
+                        continue;
+                    }
+
                     if (match == null || (!match.IsConnected && candidate.IsConnected))
                     {
                         match = candidate;
                     }
+                }
+
+                if (match != null && !string.Equals(match.Id, metric.DeviceId, StringComparison.OrdinalIgnoreCase))
+                {
+                    claimedBySecondary.Add(match);
                 }
 
                 metric.ApplyReading(match);

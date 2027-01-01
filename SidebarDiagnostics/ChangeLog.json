@@ -1,5 +1,12 @@
 [
   {
+    "Version": "4.6.5",
+    "Changes": [
+      "Devices: a Bluetooth Xbox controller no longer shows up twice (once by name and once as an unnamed \"HID-compliant game controller\"); both readings are now recognised as the same controller.",
+      "Devices: when Windows and the controller's own battery report disagree, the controller's report wins. Some third-party battery packs leave the Windows value stuck at 100%."
+    ]
+  },
+  {
     "Version": "4.6.4",
     "Changes": [
       "New colour picker: clicking a colour swatch in Settings opens a modern picker right under it (colour square, hue slider, hex and RGB boxes, preset colours and your recent colours) instead of the old Windows colour dialog. Colours preview live; Cancel or Esc puts the original back.",

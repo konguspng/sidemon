@@ -368,15 +368,21 @@ namespace SidebarDiagnostics.Devices
             }
 
             var groups = new List<MergedEntry>();
+            var list = readings.Where(r => r != null && !string.IsNullOrWhiteSpace(r.Id)).ToList();
 
-            foreach (DeviceBatteryReading reading in readings)
+            // models reported more than once by the same source (two identical controllers): never
+            // merge those by VID/PID alone
+            var ambiguousModels = new HashSet<string>(
+                list.SelectMany(r => (r.MergeKeys ?? Array.Empty<string>())
+                        .Where(k => k != null && k.StartsWith("vidpid_", StringComparison.OrdinalIgnoreCase))
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Select(k => (r.SourceName ?? string.Empty) + "|" + k.ToLowerInvariant()))
+                    .GroupBy(x => x).Where(g => g.Count() > 1).Select(g => g.Key),
+                StringComparer.OrdinalIgnoreCase);
+
+            foreach (DeviceBatteryReading reading in list)
             {
-                if (reading == null || string.IsNullOrWhiteSpace(reading.Id))
-                {
-                    continue;
-                }
-
-                MergedEntry match = FindMatch(groups, reading);
+                MergedEntry match = FindMatch(groups, reading, ambiguousModels);
                 if (match == null)
                 {
                     groups.Add(new MergedEntry(reading));
@@ -394,7 +400,18 @@ namespace SidebarDiagnostics.Devices
                 .ToArray();
         }
 
-        private static MergedEntry FindMatch(List<MergedEntry> groups, DeviceBatteryReading candidate)
+        private static bool IsAmbiguousModel(DeviceBatteryReading r, HashSet<string> ambiguousModels)
+        {
+            if (ambiguousModels == null || ambiguousModels.Count == 0 || r.MergeKeys == null) return false;
+            foreach (string k in r.MergeKeys)
+            {
+                if (k != null && k.StartsWith("vidpid_", StringComparison.OrdinalIgnoreCase) &&
+                    ambiguousModels.Contains((r.SourceName ?? string.Empty) + "|" + k.ToLowerInvariant())) return true;
+            }
+            return false;
+        }
+
+        private static MergedEntry FindMatch(List<MergedEntry> groups, DeviceBatteryReading candidate, HashSet<string> ambiguousModels = null)
         {
             // 1. Direct ID match or shared merge key match.
             foreach (MergedEntry entry in groups)
@@ -403,6 +420,25 @@ namespace SidebarDiagnostics.Devices
                 {
                     return entry;
                 }
+            }
+
+            // 1b. Same VID/PID from another source (e.g. a Bluetooth controller seen by Windows PnP and
+            //     by Gaming.Input under a generic "HID-compliant game controller" name): merge only when
+            //     exactly one device of that model is present, so two identical controllers stay apart.
+            MergedEntry modelMatch = null;
+            int modelMatches = 0;
+            foreach (MergedEntry entry in groups)
+            {
+                if (entry.SharesModel(candidate))
+                {
+                    modelMatches++;
+                    modelMatch = entry;
+                }
+            }
+            if (modelMatches == 1 && !modelMatch.Sources.Contains(candidate.SourceName ?? string.Empty) &&
+                !IsAmbiguousModel(candidate, ambiguousModels))
+            {
+                return modelMatch;
             }
 
             // 2. Safe cross-source fallback: exact same non-generic friendly name from a different source
@@ -563,6 +599,9 @@ namespace SidebarDiagnostics.Devices
             public bool IsConnected { get; private set; }
             public int PrecisionTier { get; private set; }
 
+            // the winning percent came with a charge state, i.e. from the device's own battery report
+            public bool BatteryHasStatus { get; private set; }
+
             public HashSet<string> AllKeys { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public HashSet<string> BtKeys { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public HashSet<string> CtrKeys { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -585,6 +624,7 @@ namespace SidebarDiagnostics.Devices
                 SourcePriority = first.SourcePriority;
                 IsConnected = first.IsConnected;
                 PrecisionTier = first.PrecisionTier;
+                BatteryHasStatus = first.Percent.HasValue && first.IsCharging.HasValue;
 
                 AddKeys(first);
             }
@@ -628,13 +668,24 @@ namespace SidebarDiagnostics.Devices
                 {
                     foreach (string k in other.MergeKeys)
                     {
-                        if (!string.IsNullOrWhiteSpace(k) && AllKeys.Contains(k))
+                        // a VID/PID names a model, not one device: matched separately (FindMatch)
+                        if (!string.IsNullOrWhiteSpace(k) && !k.StartsWith("vidpid_", StringComparison.OrdinalIgnoreCase) && AllKeys.Contains(k))
                         {
                             return true;
                         }
                     }
                 }
 
+                return false;
+            }
+
+            public bool SharesModel(DeviceBatteryReading other)
+            {
+                if (other.MergeKeys == null) return false;
+                foreach (string k in other.MergeKeys)
+                {
+                    if (k != null && k.StartsWith("vidpid_", StringComparison.OrdinalIgnoreCase) && AllKeys.Contains(k)) return true;
+                }
                 return false;
             }
 
@@ -674,14 +725,21 @@ namespace SidebarDiagnostics.Devices
 
                 // Precision wins: exact Percent (tier 2) > CoarseLevel (tier 1) > none (tier 0).
                 // On equal tier, lower SourcePriority (earlier source in the list) wins.
+                // Two exact percentages that disagree: the one that also reports charging/discharging comes
+                // from the device's own battery report and beats a bare Windows battery property (which
+                // some third-party controller battery packs leave stuck at 100%).
+                bool otherHasStatus = other.Percent.HasValue && other.IsCharging.HasValue;
+                bool sameTier = other.PrecisionTier == PrecisionTier && other.PrecisionTier > 0;
                 bool otherWinsBattery = other.PrecisionTier > PrecisionTier ||
-                    (other.PrecisionTier == PrecisionTier && other.PrecisionTier > 0 && other.SourcePriority < SourcePriority);
+                    (sameTier && PrecisionTier == 2 && otherHasStatus && !BatteryHasStatus) ||
+                    (sameTier && !(PrecisionTier == 2 && BatteryHasStatus && !otherHasStatus) && other.SourcePriority < SourcePriority);
 
                 if (otherWinsBattery)
                 {
                     Percent = other.Percent;
                     CoarseLevel = other.CoarseLevel;
                     PrecisionTier = other.PrecisionTier;
+                    BatteryHasStatus = otherHasStatus;
                     SourceName = other.SourceName;
                     SourcePriority = other.SourcePriority;
                     if (other.IsCharging.HasValue)

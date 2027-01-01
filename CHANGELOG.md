@@ -2,6 +2,10 @@
 
 This file is the source for GitHub release notes. Keep it updated as changes land; each version section becomes the release body when that version ships.
 
+## 4.6.5 (unreleased)
+- Devices: a Bluetooth Xbox controller no longer shows up twice (once by name and once as an unnamed "HID-compliant game controller"); both readings are now recognised as the same controller.
+- Devices: when Windows and the controller's own battery report disagree, the controller's report wins. Some third-party battery packs leave the Windows value stuck at 100%.
+
 ## 4.6.4 (released 2026-12-14)
 
 - New colour picker: clicking a colour swatch in Settings opens a modern picker right under it (colour square, hue slider, hex and RGB boxes, preset colours and your recent colours) instead of the old Windows colour dialog. Colours preview live; Cancel or Esc puts the original back.

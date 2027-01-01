@@ -66,7 +66,7 @@ namespace SidebarDiagnostics.Devices
             BatteryPropString
         };
 
-        private static readonly Regex VidPidRegex = new Regex(@"VID[_&]([0-9A-Fa-f]{4}).*PID[_&]([0-9A-Fa-f]{4})", RegexOptions.Compiled);
+        private static readonly Regex VidPidRegex = new Regex(@"VID(?:_|&(?:0[0-2](?=[0-9A-Fa-f]{4}[_&]PID))?)([0-9A-Fa-f]{4})[_&]PID[_&]([0-9A-Fa-f]{4})", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         [StructLayout(LayoutKind.Sequential)]
         private struct DEVPROPKEY
@@ -307,6 +307,7 @@ namespace SidebarDiagnostics.Devices
             try
             {
                 byte[] buffer = new byte[4096];
+                var pendingVidPids = new Dictionary<Guid, HashSet<string>>();
                 var devInfoData = new SP_DEVINFO_DATA
                 {
                     cbSize = (uint)Marshal.SizeOf<SP_DEVINFO_DATA>()
@@ -331,6 +332,18 @@ namespace SidebarDiagnostics.Devices
                     bool alreadyTracked = containers.TryGetValue(containerId, out ContainerGroup group);
                     if (!alreadyTracked && !batteryPct.HasValue)
                     {
+                        // remember this devnode's VID/PID: its container may only become tracked by a
+                        // later devnode (the HID child of a BLE controller enumerates before the battery one)
+                        string earlyIds = ReadMultiStringProperty(devInfoSet, ref devInfoData, DEVPKEY_Device_HardwareIds, buffer);
+                        Match em = string.IsNullOrEmpty(earlyIds) ? Match.Empty : VidPidRegex.Match(earlyIds);
+                        if (em.Success)
+                        {
+                            if (!pendingVidPids.TryGetValue(containerId, out var pend))
+                            {
+                                pendingVidPids[containerId] = pend = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            }
+                            pend.Add(string.Format("vidpid_{0}_{1}", em.Groups[1].Value.ToLowerInvariant(), em.Groups[2].Value.ToLowerInvariant()));
+                        }
                         continue;
                     }
 
@@ -416,6 +429,14 @@ namespace SidebarDiagnostics.Devices
                             string vidPid = string.Format("vidpid_{0}_{1}", m.Groups[1].Value.ToLowerInvariant(), m.Groups[2].Value.ToLowerInvariant());
                             group.ExtraMergeKeys.Add(vidPid);
                         }
+                    }
+                }
+
+                foreach (var kv in pendingVidPids)
+                {
+                    if (containers.TryGetValue(kv.Key, out ContainerGroup tracked))
+                    {
+                        foreach (string k in kv.Value) tracked.ExtraMergeKeys.Add(k);
                     }
                 }
             }
