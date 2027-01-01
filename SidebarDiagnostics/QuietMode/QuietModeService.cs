@@ -26,6 +26,9 @@ namespace SidebarDiagnostics.QuietMode
 
         [JsonPropertyName("reason")]
         public string Reason { get; set; }
+
+        [JsonPropertyName("previousOverlay")]
+        public string PreviousOverlay { get; set; }
     }
 
     public sealed class QuietModeService : IDisposable
@@ -65,6 +68,7 @@ namespace SidebarDiagnostics.QuietMode
         private bool _isManualActive;
         private Guid _previousScheme;
         private Guid _quietScheme;
+        private Guid? _previousOverlay;
         private DateTime _sinceLocal;
         private string _activeReason = string.Empty;
         private DateTime? _manualTrialEndsLocal;
@@ -160,6 +164,11 @@ namespace SidebarDiagnostics.QuietMode
                         if (quiet != Guid.Empty)
                         {
                             _powerApi.DeleteScheme(quiet);
+                        }
+                        Guid savedOverlay = ParseGuidOrEmpty(saved.PreviousOverlay);
+                        if (!string.IsNullOrEmpty(saved.PreviousOverlay) && savedOverlay != Guid.Empty)
+                        {
+                            _powerApi.SetActiveOverlay(savedOverlay);
                         }
 
                         WriteStateFile(new QuietStateRecord
@@ -372,6 +381,18 @@ namespace SidebarDiagnostics.QuietMode
 
             try
             {
+                // The user picked another power plan while quiet: keep it and stop quiet mode.
+                if (isActive)
+                {
+                    Guid quietNow;
+                    lock (_lock) { quietNow = _quietScheme; }
+                    if (quietNow != Guid.Empty && _powerApi.GetActiveScheme() != quietNow)
+                    {
+                        ExitQuiet("power plan changed by the user");
+                        return;
+                    }
+                }
+
                 // Trial expiry does not need input/fullscreen/audio checks.
                 if (isActive && isManual)
                 {
@@ -526,11 +547,20 @@ namespace SidebarDiagnostics.QuietMode
                             ? PowerPlanGuids.BalancedScheme
                             : activeScheme;
 
+                        // Windows "Power mode" = Best performance would push the CPU back up, so it is set to
+                        // Balanced while quiet and the user's choice is put back afterwards.
+                        Guid? previousOverlay = _powerApi.GetActiveOverlay();
+
                         Guid quietScheme = _powerApi.DuplicateScheme(activeScheme);
                         _powerApi.WriteFriendlyName(quietScheme, QuietPlanFriendlyName);
                         ApplyLimitsToQuietScheme(quietScheme, previousScheme, s, isReapply: false);
                         _powerApi.SetActiveScheme(quietScheme);
+                        if (previousOverlay.HasValue && previousOverlay.Value != Guid.Empty)
+                        {
+                            _powerApi.SetActiveOverlay(Guid.Empty);
+                        }
 
+                        _previousOverlay = previousOverlay;
                         _isActive = true;
                         _isManualActive = isManual;
                         _previousScheme = previousScheme;
@@ -549,7 +579,8 @@ namespace SidebarDiagnostics.QuietMode
                             PreviousScheme = previousScheme.ToString(),
                             QuietScheme = quietScheme.ToString(),
                             Since = now.ToString("o", CultureInfo.InvariantCulture),
-                            Reason = _activeReason
+                            Reason = _activeReason,
+                            PreviousOverlay = previousOverlay?.ToString() ?? string.Empty
                         });
 
                         Log($"Quiet mode on: cap {s.CpuMaxPercent}%, {(s.TurboOff ? "turbo off" : "turbo on")}");
@@ -587,7 +618,18 @@ namespace SidebarDiagnostics.QuietMode
                         ? _previousScheme
                         : PowerPlanGuids.BalancedScheme;
 
-                    _powerApi.SetActiveScheme(target);
+                    // Only switch back if the quiet plan is still the active one; if the user picked
+                    // another plan meanwhile, keep their choice.
+                    Guid activeNow = _powerApi.GetActiveScheme();
+                    if (_quietScheme == Guid.Empty || activeNow == _quietScheme)
+                    {
+                        _powerApi.SetActiveScheme(target);
+                    }
+
+                    if (_previousOverlay.HasValue && _previousOverlay.Value != Guid.Empty)
+                    {
+                        _powerApi.SetActiveOverlay(_previousOverlay.Value);
+                    }
 
                     if (_quietScheme != Guid.Empty)
                     {
@@ -605,6 +647,7 @@ namespace SidebarDiagnostics.QuietMode
                     _manualTrialEndsLocal = null;
                     _quietScheme = Guid.Empty;
                     _previousScheme = Guid.Empty;
+                    _previousOverlay = null;
                     _activeReason = string.Empty;
 
                     try

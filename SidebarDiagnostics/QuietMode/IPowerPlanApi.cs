@@ -27,6 +27,11 @@ namespace SidebarDiagnostics.QuietMode
         uint? ReadDcValueIndex(Guid schemeGuid, Guid subgroupGuid, Guid settingGuid);
         void SetActiveScheme(Guid schemeGuid);
         bool DeleteScheme(Guid schemeGuid);
+
+        // Windows 10/11 "Power mode" (Best performance / Balanced / Best efficiency) overlay.
+        // Null = not supported on this Windows build.
+        Guid? GetActiveOverlay() => null;
+        void SetActiveOverlay(Guid overlayGuid) { }
     }
 
     public sealed class PowrprofPowerPlanApi : IPowerPlanApi
@@ -35,6 +40,24 @@ namespace SidebarDiagnostics.QuietMode
         private const uint ERROR_MORE_DATA = 234;
         private const uint ERROR_NO_MORE_ITEMS = 259;
         private const uint ACCESS_SCHEME = 16;
+
+        [DllImport("powrprof.dll", EntryPoint = "PowerGetActualOverlayScheme")]
+        private static extern uint PowerGetActualOverlayScheme(out Guid overlay);
+
+        [DllImport("powrprof.dll", EntryPoint = "PowerSetActiveOverlayScheme")]
+        private static extern uint PowerSetActiveOverlayScheme(Guid overlay);
+
+        public Guid? GetActiveOverlay()
+        {
+            try { return PowerGetActualOverlayScheme(out Guid g) == ERROR_SUCCESS ? g : (Guid?)null; }
+            catch (EntryPointNotFoundException) { return null; }
+        }
+
+        public void SetActiveOverlay(Guid overlayGuid)
+        {
+            try { PowerSetActiveOverlayScheme(overlayGuid); }
+            catch (EntryPointNotFoundException) { }
+        }
 
         [DllImport("powrprof.dll", SetLastError = true)]
         private static extern uint PowerGetActiveScheme(IntPtr UserRootPowerKey, out IntPtr ActivePolicyGuid);

@@ -2055,7 +2055,7 @@
     <value>Quiet mode</value>
   </data>
   <data name="SettingsQuietModeExplainer" xml:space="preserve">
-    <value>For desktops with a loud CPU cooler. At night, when you've stepped away, SideMon switches to a copy of your power plan that limits the CPU and turns off turbo, so the fans slow down. Downloads, renders and AI jobs keep running, just slower. It switches back to full speed within seconds of you touching the keyboard or mouse, when the quiet hours end, or when a game goes fullscreen. Your own power plans are never edited.</value>
+    <value>For desktops with a loud CPU cooler. At night, when you've stepped away, SideMon switches to a copy of your power plan that limits the CPU and turns off turbo, so the fans slow down. Downloads, renders and AI jobs keep running, just slower. It switches back to the plan and power mode you were using (Balanced, High performance, Ultimate or your own) within seconds of you touching the keyboard or mouse, when the quiet hours end, or when a game goes fullscreen. Your own power plans are never edited.</value>
   </data>
   <data name="SettingsQuietModeExplainerTray" xml:space="preserve">
     <value>You can also turn quiet mode on or off at any time from the tray icon menu.</value>
