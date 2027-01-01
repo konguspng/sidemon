@@ -196,6 +196,10 @@ namespace SidebarDiagnostics.Models
 
             DateSettingItems = DateSetting.GetDropdownItems();
 
+            QuietHourItems = Enumerable.Range(0, 24)
+                .Select(h => new QuietHourItem { Value = h, Text = h.ToString("D2", System.Globalization.CultureInfo.InvariantCulture) + ":00" })
+                .ToArray();
+
             LoadSimpleSettings(Framework.Settings.Instance);
 
             UIScale = Framework.Settings.Instance.PreferredUIScale > 0d ? Framework.Settings.Instance.PreferredUIScale : Framework.Settings.Instance.UIScale;
@@ -300,6 +304,7 @@ namespace SidebarDiagnostics.Models
             }
 
             _initialMonitorConfigJson = SerializeMonitorConfig(BuildNormalizedMonitorConfig());
+            _initialNonQuietMonitorConfigJson = SerializeMonitorConfigWithoutQuietParams(BuildNormalizedMonitorConfig());
             _nonTextShadowChanged = false;
             _nonLiveVisualChanged = false;
             _monitorConfigTouched = false;
@@ -307,6 +312,9 @@ namespace SidebarDiagnostics.Models
             CaptureCurrentThemeSnapshot();
             _initialized = true;
             NotifyThemeLayoutUiState();
+
+            _quietStatusText = QuietMode.QuietModeService.Instance.GetStatusSummary();
+            QuietMode.QuietModeService.Instance.StateChanged += QuietMode_StateChanged;
         }
 
         // Settings that apply LIVE on the existing Sidebar with zero reload and zero sensor teardown.
@@ -418,6 +426,33 @@ namespace SidebarDiagnostics.Models
             }
         }
 
+        private static string SerializeMonitorConfigWithoutQuietParams(MonitorConfig[] config)
+        {
+            try
+            {
+                if (config == null)
+                {
+                    return string.Empty;
+                }
+
+                MonitorConfig[] stripped = config.Select(c =>
+                {
+                    MonitorConfig copy = c.Clone();
+                    if (copy.Params != null)
+                    {
+                        copy.Params = copy.Params.Where(p => p != null && !ConfigParam.IsQuietModeKey(p.Key)).ToArray();
+                    }
+                    return copy;
+                }).ToArray();
+
+                return System.Text.Json.JsonSerializer.Serialize(stripped, Framework.Settings.JsonOptions);
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
         private Hotkey[] BuildHotkeysArray()
         {
             List<Hotkey> _hotkeys = new List<Hotkey>();
@@ -474,8 +509,9 @@ namespace SidebarDiagnostics.Models
             }
 
             // Sensor/monitor graph rebuild (behind seamless bitmap overlay crossfade)
+            // Quiet-mode params apply live to QuietModeService without rebuilding hardware monitors.
             bool monitorConfigChanged = _monitorConfigTouched &&
-                !string.Equals(SerializeMonitorConfig(BuildNormalizedMonitorConfig()), _initialMonitorConfigJson, StringComparison.Ordinal);
+                !string.Equals(SerializeMonitorConfigWithoutQuietParams(BuildNormalizedMonitorConfig()), _initialNonQuietMonitorConfigJson, StringComparison.Ordinal);
 
             if (monitorConfigChanged || PollingInterval != current.PollingInterval)
             {
@@ -564,11 +600,15 @@ namespace SidebarDiagnostics.Models
             Framework.Settings.Instance.DateSetting = DateSetting;
 
             MonitorConfig[] _config = BuildNormalizedMonitorConfig();
+            ClampQuietParams(_config);
             Framework.Settings.Instance.MonitorConfig = _config;
 
             Framework.Settings.Instance.Hotkeys = BuildHotkeysArray();
 
             Framework.Settings.Instance.Save();
+
+            QuietMode.QuietModeService.Instance.ApplySettings(QuietMode.QuietSettings.FromMonitorConfigs(Framework.Settings.Instance.MonitorConfig));
+            RefreshQuietStatus();
 
             App.RefreshIcon();
 
@@ -602,11 +642,13 @@ namespace SidebarDiagnostics.Models
             _nonLiveVisualChanged = false;
             _monitorConfigTouched = false;
             _initialMonitorConfigJson = SerializeMonitorConfig(BuildNormalizedMonitorConfig());
+            _initialNonQuietMonitorConfigJson = SerializeMonitorConfigWithoutQuietParams(BuildNormalizedMonitorConfig());
             IsChanged = false;
         }
 
         private bool _monitorConfigTouched = false;
         private string _initialMonitorConfigJson = string.Empty;
+        private string _initialNonQuietMonitorConfigJson = string.Empty;
 
         public bool IsOnlyTextShadowChanged => !_nonTextShadowChanged && TextShadow != Framework.Settings.Instance.TextShadow;
 
@@ -657,6 +699,198 @@ namespace SidebarDiagnostics.Models
         {
             _detached = true;
             MonitorManager.OfflineHardwareCached -= OnOfflineHardwareCached;
+            QuietMode.QuietModeService.Instance.StateChanged -= QuietMode_StateChanged;
+        }
+
+        private void QuietMode_StateChanged(object sender, EventArgs e)
+        {
+            if (_detached)
+            {
+                return;
+            }
+
+            UiNotify.Post(this, nameof(QuietStatusText), RefreshQuietStatus);
+        }
+
+        public void RefreshQuietStatus()
+        {
+            string next = QuietMode.QuietModeService.Instance.GetStatusSummary();
+            if (!string.Equals(_quietStatusText, next, StringComparison.Ordinal))
+            {
+                _quietStatusText = next;
+                RaiseUiOnlyPropertyChanged(nameof(QuietStatusText));
+            }
+        }
+
+        private static void ClampQuietParams(MonitorConfig[] configs)
+        {
+            MonitorConfig cpu = configs?.FirstOrDefault(c => c != null && c.Type == MonitorType.CPU);
+            if (cpu?.Params == null)
+            {
+                return;
+            }
+
+            QuietMode.QuietSettings clamped = QuietMode.QuietSettings.FromParams(cpu.Params);
+            SetParamValue(cpu, ParamKey.QuietScheduled, clamped.Scheduled);
+            SetParamValue(cpu, ParamKey.QuietStartHour, clamped.StartHour);
+            SetParamValue(cpu, ParamKey.QuietEndHour, clamped.EndHour);
+            SetParamValue(cpu, ParamKey.QuietIdleMinutes, clamped.IdleMinutes);
+            SetParamValue(cpu, ParamKey.QuietCpuMaxPercent, clamped.CpuMaxPercent);
+            SetParamValue(cpu, ParamKey.QuietTurboOff, clamped.TurboOff);
+        }
+
+        private MonitorConfig GetCpuMonitorConfig()
+        {
+            return _monitorConfig?.FirstOrDefault(c => c != null && c.Type == MonitorType.CPU);
+        }
+
+        private ConfigParam GetQuietParam(ParamKey key)
+        {
+            MonitorConfig cpu = GetCpuMonitorConfig();
+            return cpu?.Params?.FirstOrDefault(p => p != null && p.Key == key);
+        }
+
+        private static void SetParamValue(MonitorConfig cpu, ParamKey key, object value)
+        {
+            ConfigParam param = cpu?.Params?.FirstOrDefault(p => p != null && p.Key == key);
+            if (param != null && !Equals(param.Value, value))
+            {
+                param.Value = value;
+            }
+        }
+
+        public QuietHourItem[] QuietHourItems { get; private set; }
+
+        private string _quietStatusText = string.Empty;
+
+        public string QuietStatusText
+        {
+            get { return _quietStatusText; }
+        }
+
+        public bool QuietScheduled
+        {
+            get
+            {
+                ConfigParam p = GetQuietParam(ParamKey.QuietScheduled);
+                return p?.Value is bool b && b;
+            }
+            set
+            {
+                MonitorConfig cpu = GetCpuMonitorConfig();
+                if (cpu == null || QuietScheduled == value)
+                {
+                    return;
+                }
+
+                SetParamValue(cpu, ParamKey.QuietScheduled, value);
+                NotifyPropertyChanged(nameof(QuietScheduled));
+            }
+        }
+
+        public int QuietStartHour
+        {
+            get
+            {
+                return QuietMode.QuietSettings.FromParams(GetCpuMonitorConfig()?.Params).StartHour;
+            }
+            set
+            {
+                int clamped = QuietMode.QuietSettings.ClampHour(value);
+                MonitorConfig cpu = GetCpuMonitorConfig();
+                if (cpu == null || QuietStartHour == clamped)
+                {
+                    return;
+                }
+
+                SetParamValue(cpu, ParamKey.QuietStartHour, clamped);
+                NotifyPropertyChanged(nameof(QuietStartHour));
+            }
+        }
+
+        public int QuietEndHour
+        {
+            get
+            {
+                return QuietMode.QuietSettings.FromParams(GetCpuMonitorConfig()?.Params).EndHour;
+            }
+            set
+            {
+                int clamped = QuietMode.QuietSettings.ClampHour(value);
+                MonitorConfig cpu = GetCpuMonitorConfig();
+                if (cpu == null || QuietEndHour == clamped)
+                {
+                    return;
+                }
+
+                SetParamValue(cpu, ParamKey.QuietEndHour, clamped);
+                NotifyPropertyChanged(nameof(QuietEndHour));
+            }
+        }
+
+        public int QuietIdleMinutes
+        {
+            get
+            {
+                return QuietMode.QuietSettings.FromParams(GetCpuMonitorConfig()?.Params).IdleMinutes;
+            }
+            set
+            {
+                int clamped = QuietMode.QuietSettings.ClampIdleMinutes(value);
+                MonitorConfig cpu = GetCpuMonitorConfig();
+                if (cpu == null)
+                {
+                    return;
+                }
+
+                if (QuietIdleMinutes == clamped)
+                {
+                    RaiseUiOnlyPropertyChanged(nameof(QuietIdleMinutes));
+                    return;
+                }
+
+                SetParamValue(cpu, ParamKey.QuietIdleMinutes, clamped);
+                NotifyPropertyChanged(nameof(QuietIdleMinutes));
+            }
+        }
+
+        public int QuietCpuMaxPercent
+        {
+            get
+            {
+                return QuietMode.QuietSettings.FromParams(GetCpuMonitorConfig()?.Params).CpuMaxPercent;
+            }
+            set
+            {
+                int clamped = QuietMode.QuietSettings.ClampCpuMaxPercent(value);
+                MonitorConfig cpu = GetCpuMonitorConfig();
+                if (cpu == null || QuietCpuMaxPercent == clamped)
+                {
+                    return;
+                }
+
+                SetParamValue(cpu, ParamKey.QuietCpuMaxPercent, clamped);
+                NotifyPropertyChanged(nameof(QuietCpuMaxPercent));
+            }
+        }
+
+        public bool QuietTurboOff
+        {
+            get
+            {
+                return QuietMode.QuietSettings.FromParams(GetCpuMonitorConfig()?.Params).TurboOff;
+            }
+            set
+            {
+                MonitorConfig cpu = GetCpuMonitorConfig();
+                if (cpu == null || QuietTurboOff == value)
+                {
+                    return;
+                }
+
+                SetParamValue(cpu, ParamKey.QuietTurboOff, value);
+                NotifyPropertyChanged(nameof(QuietTurboOff));
+            }
         }
 
         private static ObservableCollection<HardwareConfig> BuildMergedHardwareCollection(MonitorConfig record, HardwareConfig[] discovered, HardwareConfig[] saved)
@@ -838,6 +1072,7 @@ namespace SidebarDiagnostics.Models
             if (!_monitorConfigTouched)
             {
                 _initialMonitorConfigJson = SerializeMonitorConfig(BuildNormalizedMonitorConfig());
+                _initialNonQuietMonitorConfigJson = SerializeMonitorConfigWithoutQuietParams(BuildNormalizedMonitorConfig());
             }
 
             if (_pendingOfflineTypes.IsEmpty)
@@ -2958,6 +3193,13 @@ namespace SidebarDiagnostics.Models
     public class OverlayCornerItem
     {
         public OverlayCorner Value { get; set; }
+
+        public string Text { get; set; }
+    }
+
+    public class QuietHourItem
+    {
+        public int Value { get; set; }
 
         public string Text { get; set; }
     }

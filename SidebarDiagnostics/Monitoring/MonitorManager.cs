@@ -1067,7 +1067,41 @@ namespace SidebarDiagnostics.Monitoring
             }
 
             SubscribeMonitors(Monitors);
+            SubscribeQuietMode();
             RefreshHasVisibleContent();
+        }
+
+        private bool _quietModeSubscribed;
+
+        public bool ShowQuietModeIndicator
+        {
+            get
+            {
+                return PanelType == MonitorType.CPU && !_isSkeleton && QuietMode.QuietModeService.Instance.IsActive;
+            }
+        }
+
+        private void SubscribeQuietMode()
+        {
+            if (!_quietModeSubscribed && PanelType == MonitorType.CPU && !_isSkeleton)
+            {
+                QuietMode.QuietModeService.Instance.StateChanged += QuietMode_StateChanged;
+                _quietModeSubscribed = true;
+            }
+        }
+
+        private void UnsubscribeQuietMode()
+        {
+            if (_quietModeSubscribed)
+            {
+                QuietMode.QuietModeService.Instance.StateChanged -= QuietMode_StateChanged;
+                _quietModeSubscribed = false;
+            }
+        }
+
+        private void QuietMode_StateChanged(object sender, EventArgs e)
+        {
+            NotifyPropertyChanged("ShowQuietModeIndicator");
         }
 
         public void SetShowGraph(bool enabled)
@@ -1153,12 +1187,14 @@ namespace SidebarDiagnostics.Monitoring
             Monitors = incoming;
 
             SubscribeMonitors(Monitors);
+            SubscribeQuietMode();
             RefreshHasVisibleContent();
 
             NotifyPropertyChanged("IsSkeleton");
             NotifyPropertyChanged("HasHeadlinePlaceholder");
             NotifyPropertyChanged("HasHeadlineMetric");
             NotifyPropertyChanged("HasStaticHeadline");
+            NotifyPropertyChanged("ShowQuietModeIndicator");
 
             if (fadeValues)
             {
@@ -1447,6 +1483,8 @@ namespace SidebarDiagnostics.Monitoring
             {
                 if (disposing)
                 {
+                    UnsubscribeQuietMode();
+
                     if (_monitors != null)
                     {
                         foreach (iMonitor _monitor in _monitors)

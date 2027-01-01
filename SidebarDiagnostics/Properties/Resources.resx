@@ -2042,4 +2042,76 @@
   <data name="ColorPickerRecent" xml:space="preserve">
     <value>Recent</value>
   </data>
+  <data name="TrayQuietMode" xml:space="preserve">
+    <value>Quiet mode</value>
+  </data>
+  <data name="QuietModeLabel" xml:space="preserve">
+    <value>Quiet mode</value>
+  </data>
+  <data name="QuietModeOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="SettingsQuietModeHeader" xml:space="preserve">
+    <value>Quiet mode</value>
+  </data>
+  <data name="SettingsQuietModeExplainer" xml:space="preserve">
+    <value>For desktops with a loud CPU cooler. At night, when you've stepped away, SideMon switches to a copy of your power plan that limits the CPU and turns off turbo, so the fans slow down. Downloads, renders and AI jobs keep running, just slower. It switches back to full speed within seconds of you touching the keyboard or mouse, when the quiet hours end, or when a game goes fullscreen. Your own power plans are never edited.</value>
+  </data>
+  <data name="SettingsQuietModeExplainerTray" xml:space="preserve">
+    <value>You can also turn quiet mode on or off at any time from the tray icon menu.</value>
+  </data>
+  <data name="SettingsQuietScheduled" xml:space="preserve">
+    <value>Quiet mode at night</value>
+  </data>
+  <data name="SettingsQuietScheduledTooltip" xml:space="preserve">
+    <value>Caps the CPU and turns off turbo while you're away at night, so fans stay quiet. Work keeps running, only slower.</value>
+  </data>
+  <data name="SettingsQuietStartHour" xml:space="preserve">
+    <value>Quiet from (hour)</value>
+  </data>
+  <data name="SettingsQuietEndHour" xml:space="preserve">
+    <value>Quiet until (hour)</value>
+  </data>
+  <data name="SettingsQuietHoursDesc" xml:space="preserve">
+    <value>Quiet mode only starts between these times.</value>
+  </data>
+  <data name="SettingsQuietIdleMinutes" xml:space="preserve">
+    <value>Start after no input for (minutes)</value>
+  </data>
+  <data name="SettingsQuietIdleMinutesDesc" xml:space="preserve">
+    <value>How long the PC must be untouched before it goes quiet.</value>
+  </data>
+  <data name="SettingsQuietCpuMaxPercent" xml:space="preserve">
+    <value>CPU limit in quiet mode (%)</value>
+  </data>
+  <data name="SettingsQuietCpuMaxPercentDesc" xml:space="preserve">
+    <value>Lower is quieter and slower. 60% usually removes fan spikes; try 50% if it's still loud.</value>
+  </data>
+  <data name="SettingsQuietTurboOff" xml:space="preserve">
+    <value>Turn off turbo boost in quiet mode</value>
+  </data>
+  <data name="SettingsQuietTurboOffDesc" xml:space="preserve">
+    <value>Turbo boost causes most fan spikes. Leave this on for the quietest result.</value>
+  </data>
+  <data name="SettingsQuietTryButton" xml:space="preserve">
+    <value>Try it for 1 minute</value>
+  </data>
+  <data name="QuietStatusOff" xml:space="preserve">
+    <value>Status: Off</value>
+  </data>
+  <data name="QuietStatusOnScheduled" xml:space="preserve">
+    <value>Status: On since {0} (scheduled)</value>
+  </data>
+  <data name="QuietStatusOnManual" xml:space="preserve">
+    <value>Status: On (turned on from the tray)</value>
+  </data>
+  <data name="QuietStatusTrial" xml:space="preserve">
+    <value>Status: On (trying for 1 minute — {0}s left)</value>
+  </data>
+  <data name="QuietStatusWaitingWindow" xml:space="preserve">
+    <value>Status: Waiting for {0}</value>
+  </data>
+  <data name="QuietStatusWaitingIdle" xml:space="preserve">
+    <value>Status: Waiting for {0} minutes without input</value>
+  </data>
 </root>

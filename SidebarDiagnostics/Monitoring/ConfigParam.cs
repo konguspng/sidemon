@@ -191,6 +191,24 @@ namespace SidebarDiagnostics.Monitoring
                     case ParamKey.DeviceHideDisconnected:
                         return Resources.SettingsDeviceHideDisconnected;
 
+                    case ParamKey.QuietScheduled:
+                        return Resources.SettingsQuietScheduled;
+
+                    case ParamKey.QuietStartHour:
+                        return Resources.SettingsQuietStartHour;
+
+                    case ParamKey.QuietEndHour:
+                        return Resources.SettingsQuietEndHour;
+
+                    case ParamKey.QuietIdleMinutes:
+                        return Resources.SettingsQuietIdleMinutes;
+
+                    case ParamKey.QuietCpuMaxPercent:
+                        return Resources.SettingsQuietCpuMaxPercent;
+
+                    case ParamKey.QuietTurboOff:
+                        return Resources.SettingsQuietTurboOff;
+
                     default:
                         return "Unknown";
                 }
@@ -278,6 +296,22 @@ namespace SidebarDiagnostics.Monitoring
 
                     case ParamKey.DeviceHideDisconnected:
                         return Resources.SettingsDeviceHideDisconnectedTooltip;
+
+                    case ParamKey.QuietScheduled:
+                        return Resources.SettingsQuietScheduledTooltip;
+
+                    case ParamKey.QuietStartHour:
+                    case ParamKey.QuietEndHour:
+                        return Resources.SettingsQuietHoursDesc;
+
+                    case ParamKey.QuietIdleMinutes:
+                        return Resources.SettingsQuietIdleMinutesDesc;
+
+                    case ParamKey.QuietCpuMaxPercent:
+                        return Resources.SettingsQuietCpuMaxPercentDesc;
+
+                    case ParamKey.QuietTurboOff:
+                        return Resources.SettingsQuietTurboOffDesc;
 
                     default:
                         return "Unknown";
@@ -519,6 +553,71 @@ namespace SidebarDiagnostics.Monitoring
                     return new ConfigParam() { Key = ParamKey.DeviceHideDisconnected, Value = true };
                 }
             }
+
+            public static ConfigParam QuietScheduled
+            {
+                get
+                {
+                    return new ConfigParam() { Key = ParamKey.QuietScheduled, Value = false };
+                }
+            }
+
+            public static ConfigParam QuietStartHour
+            {
+                get
+                {
+                    return new ConfigParam() { Key = ParamKey.QuietStartHour, Value = 23 };
+                }
+            }
+
+            public static ConfigParam QuietEndHour
+            {
+                get
+                {
+                    return new ConfigParam() { Key = ParamKey.QuietEndHour, Value = 9 };
+                }
+            }
+
+            public static ConfigParam QuietIdleMinutes
+            {
+                get
+                {
+                    return new ConfigParam() { Key = ParamKey.QuietIdleMinutes, Value = 20 };
+                }
+            }
+
+            public static ConfigParam QuietCpuMaxPercent
+            {
+                get
+                {
+                    return new ConfigParam() { Key = ParamKey.QuietCpuMaxPercent, Value = 60 };
+                }
+            }
+
+            public static ConfigParam QuietTurboOff
+            {
+                get
+                {
+                    return new ConfigParam() { Key = ParamKey.QuietTurboOff, Value = true };
+                }
+            }
+        }
+
+        public static bool IsQuietModeKey(ParamKey key)
+        {
+            switch (key)
+            {
+                case ParamKey.QuietScheduled:
+                case ParamKey.QuietStartHour:
+                case ParamKey.QuietEndHour:
+                case ParamKey.QuietIdleMinutes:
+                case ParamKey.QuietCpuMaxPercent:
+                case ParamKey.QuietTurboOff:
+                    return true;
+
+                default:
+                    return false;
+            }
         }
     }
 
@@ -585,7 +684,13 @@ namespace SidebarDiagnostics.Monitoring
         ShowFanControl,
         DeviceAskOnConnect,
         DeviceLowBatteryAlert,
-        DeviceHideDisconnected
+        DeviceHideDisconnected,
+        QuietScheduled,
+        QuietStartHour,
+        QuietEndHour,
+        QuietIdleMinutes,
+        QuietCpuMaxPercent,
+        QuietTurboOff
     }
 
     public enum DataType : byte

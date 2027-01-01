@@ -3374,5 +3374,77 @@ namespace SidebarDiagnostics.Framework {
         public static string SettingsMonitorShowGraphTooltip {
             get { return ResourceManager.GetString("SettingsMonitorShowGraphTooltip", resourceCulture); }
         }
+        public static string TrayQuietMode {
+            get { return ResourceManager.GetString("TrayQuietMode", resourceCulture); }
+        }
+        public static string QuietModeLabel {
+            get { return ResourceManager.GetString("QuietModeLabel", resourceCulture); }
+        }
+        public static string QuietModeOn {
+            get { return ResourceManager.GetString("QuietModeOn", resourceCulture); }
+        }
+        public static string SettingsQuietModeHeader {
+            get { return ResourceManager.GetString("SettingsQuietModeHeader", resourceCulture); }
+        }
+        public static string SettingsQuietModeExplainer {
+            get { return ResourceManager.GetString("SettingsQuietModeExplainer", resourceCulture); }
+        }
+        public static string SettingsQuietModeExplainerTray {
+            get { return ResourceManager.GetString("SettingsQuietModeExplainerTray", resourceCulture); }
+        }
+        public static string SettingsQuietScheduled {
+            get { return ResourceManager.GetString("SettingsQuietScheduled", resourceCulture); }
+        }
+        public static string SettingsQuietScheduledTooltip {
+            get { return ResourceManager.GetString("SettingsQuietScheduledTooltip", resourceCulture); }
+        }
+        public static string SettingsQuietStartHour {
+            get { return ResourceManager.GetString("SettingsQuietStartHour", resourceCulture); }
+        }
+        public static string SettingsQuietEndHour {
+            get { return ResourceManager.GetString("SettingsQuietEndHour", resourceCulture); }
+        }
+        public static string SettingsQuietHoursDesc {
+            get { return ResourceManager.GetString("SettingsQuietHoursDesc", resourceCulture); }
+        }
+        public static string SettingsQuietIdleMinutes {
+            get { return ResourceManager.GetString("SettingsQuietIdleMinutes", resourceCulture); }
+        }
+        public static string SettingsQuietIdleMinutesDesc {
+            get { return ResourceManager.GetString("SettingsQuietIdleMinutesDesc", resourceCulture); }
+        }
+        public static string SettingsQuietCpuMaxPercent {
+            get { return ResourceManager.GetString("SettingsQuietCpuMaxPercent", resourceCulture); }
+        }
+        public static string SettingsQuietCpuMaxPercentDesc {
+            get { return ResourceManager.GetString("SettingsQuietCpuMaxPercentDesc", resourceCulture); }
+        }
+        public static string SettingsQuietTurboOff {
+            get { return ResourceManager.GetString("SettingsQuietTurboOff", resourceCulture); }
+        }
+        public static string SettingsQuietTurboOffDesc {
+            get { return ResourceManager.GetString("SettingsQuietTurboOffDesc", resourceCulture); }
+        }
+        public static string SettingsQuietTryButton {
+            get { return ResourceManager.GetString("SettingsQuietTryButton", resourceCulture); }
+        }
+        public static string QuietStatusOff {
+            get { return ResourceManager.GetString("QuietStatusOff", resourceCulture); }
+        }
+        public static string QuietStatusOnScheduled {
+            get { return ResourceManager.GetString("QuietStatusOnScheduled", resourceCulture); }
+        }
+        public static string QuietStatusOnManual {
+            get { return ResourceManager.GetString("QuietStatusOnManual", resourceCulture); }
+        }
+        public static string QuietStatusTrial {
+            get { return ResourceManager.GetString("QuietStatusTrial", resourceCulture); }
+        }
+        public static string QuietStatusWaitingWindow {
+            get { return ResourceManager.GetString("QuietStatusWaitingWindow", resourceCulture); }
+        }
+        public static string QuietStatusWaitingIdle {
+            get { return ResourceManager.GetString("QuietStatusWaitingIdle", resourceCulture); }
+        }
     }
 }

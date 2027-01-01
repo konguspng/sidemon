@@ -110,7 +110,7 @@
             </DockPanel>
         </Border>
 
-        <TabControl x:Name="SettingsTabControl" Style="{StaticResource NavTabs}" Background="Transparent" BorderThickness="0">
+        <TabControl x:Name="SettingsTabControl" SelectionChanged="SettingsTabControl_SelectionChanged" Style="{StaticResource NavTabs}" Background="Transparent" BorderThickness="0">
 
             <!-- ================= GENERAL ================= -->
             <TabItem Header="{x:Static frame:Resources.SettingsGeneralTab}" Tag="&#xE713;">
@@ -934,7 +934,7 @@
                                 <StackPanel.Style>
                                     <Style TargetType="StackPanel">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Path=Params.Length}" Value="0">
+                                            <DataTrigger Binding="{Binding Path=DisplayParams.Length}" Value="0">
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                         </Style.Triggers>
@@ -942,7 +942,7 @@
                                 </StackPanel.Style>
                                 <TextBlock Text="{x:Static frame:Resources.SettingsAlertsHeader}" Style="{StaticResource GroupHeader}" />
                                 <Border Style="{StaticResource Card}" Padding="16,4">
-                                    <ItemsControl ItemsSource="{Binding Path=Params}">
+                                    <ItemsControl ItemsSource="{Binding Path=DisplayParams}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type monitor:ConfigParam}">
                                                 <ContentControl Focusable="False">
@@ -977,6 +977,173 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- quiet mode (CPU monitor only) -->
+                            <StackPanel x:Name="QuietModeSection">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Path=Type}" Value="{x:Static monitor:MonitorType.CPU}">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="{x:Static frame:Resources.SettingsQuietModeHeader}" Style="{StaticResource GroupHeader}" />
+                                <Border Style="{StaticResource Card}" Padding="16,14">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Static frame:Resources.SettingsQuietModeExplainer}" Style="{StaticResource Caption}" Margin="0,0,0,6" />
+                                        <TextBlock Text="{x:Static frame:Resources.SettingsQuietModeExplainerTray}" Style="{StaticResource Caption}" Margin="0,0,0,10" />
+
+                                        <TextBlock x:Name="QuietStatusTextBlock"
+                                                   Text="{Binding DataContext.QuietStatusText, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                   FontSize="12.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextPrimary}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,0,0,10" />
+
+                                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,0,0,10" />
+
+                                        <!-- Quiet mode at night switch -->
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                <TextBlock Text="{x:Static frame:Resources.SettingsQuietScheduled}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{x:Static frame:Resources.SettingsQuietScheduledTooltip}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                            <CheckBox x:Name="QuietScheduledSwitch"
+                                                      Grid.Column="1"
+                                                      Style="{StaticResource SwitchCompact}"
+                                                      VerticalAlignment="Center"
+                                                      IsChecked="{Binding DataContext.QuietScheduled, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        </Grid>
+
+                                        <!-- Adjustments (shown while Quiet mode at night is on) -->
+                                        <StackPanel x:Name="QuietAdjustmentsPanel"
+                                                    Visibility="{Binding DataContext.QuietScheduled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                                            <Border Height="1" Background="{DynamicResource Divider}" Margin="0,10,0,10" />
+
+                                            <!-- Quiet from (hour) -->
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietStartHour}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietHoursDesc}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <ComboBox x:Name="QuietStartHourCombo"
+                                                          Grid.Column="1"
+                                                          Width="96"
+                                                          MinWidth="96"
+                                                          VerticalAlignment="Center"
+                                                          ItemsSource="{Binding DataContext.QuietHourItems, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                          DisplayMemberPath="Text"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding DataContext.QuietStartHour, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </Grid>
+
+                                            <!-- Quiet until (hour) -->
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietEndHour}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietHoursDesc}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <ComboBox x:Name="QuietEndHourCombo"
+                                                          Grid.Column="1"
+                                                          Width="96"
+                                                          MinWidth="96"
+                                                          VerticalAlignment="Center"
+                                                          ItemsSource="{Binding DataContext.QuietHourItems, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay}"
+                                                          DisplayMemberPath="Text"
+                                                          SelectedValuePath="Value"
+                                                          SelectedValue="{Binding DataContext.QuietEndHour, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </Grid>
+
+                                            <!-- Start after no input for (minutes) -->
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietIdleMinutes}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietIdleMinutesDesc}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <TextBox x:Name="QuietIdleMinutesBox"
+                                                         Grid.Column="1"
+                                                         Width="72"
+                                                         HorizontalContentAlignment="Right"
+                                                         VerticalAlignment="Center"
+                                                         PreviewTextInput="IntegerBox_PreviewTextInput"
+                                                         Text="{Binding DataContext.QuietIdleMinutes, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=LostFocus, Converter={StaticResource IntConverter}}" />
+                                            </Grid>
+
+                                            <!-- CPU limit in quiet mode (%) -->
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietCpuMaxPercent}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietCpuMaxPercentDesc}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Slider x:Name="QuietCpuMaxSlider"
+                                                            Width="130"
+                                                            Minimum="30"
+                                                            Maximum="100"
+                                                            TickFrequency="5"
+                                                            IsSnapToTickEnabled="True"
+                                                            Value="{Binding DataContext.QuietCpuMaxPercent, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                    <TextBlock Text="{Binding DataContext.QuietCpuMaxPercent, RelativeSource={RelativeSource AncestorType=Window}, Mode=OneWay, StringFormat={}{0}%}"
+                                                               Width="40"
+                                                               TextAlignment="Right"
+                                                               VerticalAlignment="Center"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimary}"
+                                                               Margin="8,0,0,0" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <!-- Turn off turbo boost in quiet mode -->
+                                            <Grid Margin="0,0,0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietTurboOff}" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Static frame:Resources.SettingsQuietTurboOffDesc}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                                <CheckBox x:Name="QuietTurboOffSwitch"
+                                                          Grid.Column="1"
+                                                          Style="{StaticResource SwitchCompact}"
+                                                          VerticalAlignment="Center"
+                                                          IsChecked="{Binding DataContext.QuietTurboOff, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <Border Height="1" Background="{DynamicResource Divider}" Margin="0,12,0,12" />
+
+                                        <Button x:Name="QuietTryButton"
+                                                Content="{x:Static frame:Resources.SettingsQuietTryButton}"
+                                                Click="QuietTryButton_Click"
+                                                HorizontalAlignment="Left" />
+                                    </StackPanel>
                                 </Border>
                             </StackPanel>
                             <Border Style="{StaticResource Card}" Padding="16,4" Margin="0,12,0,0">

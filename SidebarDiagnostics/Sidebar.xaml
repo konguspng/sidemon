@@ -550,6 +550,14 @@
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
+
+                            <DockPanel Style="{StaticResource MetricPanel}"
+                                       Margin="0,4,0,0"
+                                       Opacity="0.6"
+                                       Visibility="{Binding Path=ShowQuietModeIndicator, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding Source={x:Static frame:Resources.QuietModeLabel}, Mode=OneTime, Converter={StaticResource MetricLabelConverter}}" Style="{StaticResource MetricLabel}" />
+                                <TextBlock Text="{x:Static frame:Resources.QuietModeOn}" Style="{StaticResource MetricValue}" />
+                            </DockPanel>
                         </StackPanel>
                     </Border>
                 </DataTemplate>
@@ -1066,6 +1074,17 @@
                                         </ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                 </ItemsControl>
+
+                                <Grid MinHeight="16"
+                                      Visibility="{Binding Path=ShowQuietModeIndicator, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{x:Static frame:Resources.QuietModeLabel}" Style="{StaticResource ModernDimBodyText}" />
+                                    <TextBlock Grid.Column="2" Text="{x:Static frame:Resources.QuietModeOn}" Style="{StaticResource ModernDimBodyText}" HorizontalAlignment="Right" TextAlignment="Right" />
+                                </Grid>
                             </StackPanel>
                         </Border>
 

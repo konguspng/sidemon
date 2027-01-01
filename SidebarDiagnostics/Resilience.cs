@@ -222,6 +222,12 @@ namespace SidebarDiagnostics
         {
             try
             {
+                QuietMode.QuietModeService.RestoreIfCreated();
+            }
+            catch { }
+
+            try
+            {
                 TerminateProcess(Process.GetCurrentProcess().Handle, (uint)code);
             }
             catch { }

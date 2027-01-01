@@ -959,6 +959,88 @@ namespace SidebarDiagnostics
             {
                 AppThemeManager.ApplyToWindow(this, Model.AppTheme, applyLocalPalette: true);
             }
+            else if (Model != null && string.Equals(e.PropertyName, nameof(SettingsModel.SelectedMonitorConfig), StringComparison.Ordinal))
+            {
+                UpdateQuietStatusTimer();
+            }
+        }
+
+        private void SettingsTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (ReferenceEquals(e.Source, SettingsTabControl))
+            {
+                UpdateQuietStatusTimer();
+            }
+        }
+
+        private void IntegerBox_PreviewTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (new Regex("[^0-9]+").IsMatch(e.Text))
+            {
+                e.Handled = true;
+            }
+        }
+
+        private void QuietTryButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (Model == null)
+            {
+                return;
+            }
+
+            QuietMode.QuietModeService.Instance.StartTrial(
+                TimeSpan.FromSeconds(60),
+                Model.QuietCpuMaxPercent,
+                Model.QuietTurboOff);
+            Model.RefreshQuietStatus();
+        }
+
+        private bool IsCpuQuietPaneVisible()
+        {
+            if (IsClosed || Model == null || SettingsTabControl == null)
+            {
+                return false;
+            }
+
+            // Monitors tab is index 2 (General=0, Layout=1, Monitors=2)
+            bool onMonitorsTab = SettingsTabControl.SelectedIndex == 2;
+            return onMonitorsTab && Model.SelectedMonitorConfig != null && Model.SelectedMonitorConfig.Type == MonitorType.CPU;
+        }
+
+        private void UpdateQuietStatusTimer()
+        {
+            if (IsCpuQuietPaneVisible())
+            {
+                Model?.RefreshQuietStatus();
+                if (_quietStatusTimer == null)
+                {
+                    _quietStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+                    _quietStatusTimer.Tick += (s, ev) =>
+                    {
+                        if (!IsCpuQuietPaneVisible())
+                        {
+                            StopQuietStatusTimer();
+                            return;
+                        }
+
+                        Model?.RefreshQuietStatus();
+                    };
+                    _quietStatusTimer.Start();
+                }
+            }
+            else
+            {
+                StopQuietStatusTimer();
+            }
+        }
+
+        private void StopQuietStatusTimer()
+        {
+            if (_quietStatusTimer != null)
+            {
+                _quietStatusTimer.Stop();
+                _quietStatusTimer = null;
+            }
         }
 
         private System.Windows.Interop.HwndSource _themeHwndSource;
@@ -1007,11 +1089,14 @@ namespace SidebarDiagnostics
                     _sv?.ScrollToVerticalOffset(_offset);
                 }));
             }
+
+            UpdateQuietStatusTimer();
         }
 
         private void Window_Closing(object sender, CancelEventArgs e)
         {
             StopReloadTimeout();
+            StopQuietStatusTimer();
             DetachDragReorderControllers();
 
             if (_themeHwndSource != null)
@@ -1089,6 +1174,8 @@ namespace SidebarDiagnostics
         private double _pendingScrollOffset = 0d;
 
         private DispatcherTimer _reloadTimeoutTimer;
+
+        private DispatcherTimer _quietStatusTimer;
 
         private ListDragReorderController _monitorsDragController;
         private ListDragReorderController _aiProvidersDragController;

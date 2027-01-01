@@ -218,6 +218,21 @@ namespace SidebarDiagnostics.Monitoring
                 TagParams();
 
                 NotifyPropertyChanged("Params");
+                NotifyPropertyChanged("DisplayParams");
+            }
+        }
+
+        [JsonIgnore]
+        public ConfigParam[] DisplayParams
+        {
+            get
+            {
+                if (_params == null || _params.Length == 0)
+                {
+                    return Array.Empty<ConfigParam>();
+                }
+
+                return _params.Where(p => p != null && !ConfigParam.IsQuietModeKey(p.Key)).ToArray();
             }
         }
 
@@ -326,7 +341,7 @@ namespace SidebarDiagnostics.Monitoring
                             new MetricConfig(MetricKey.CPULoad, true),
                             new MetricConfig(MetricKey.CPUCoreLoad, true)
                         },
-                        Params = new ConfigParam[8]
+                        Params = new ConfigParam[14]
                         {
                             ConfigParam.Defaults.HardwareNames,
                             ConfigParam.Defaults.RoundAll,
@@ -335,7 +350,13 @@ namespace SidebarDiagnostics.Monitoring
                             ConfigParam.Defaults.UseFahrenheit,
                             ConfigParam.Defaults.TempAlert,
                             ConfigParam.Defaults.UseWatts,
-                            ConfigParam.Defaults.ShowFanRPM
+                            ConfigParam.Defaults.ShowFanRPM,
+                            ConfigParam.Defaults.QuietScheduled,
+                            ConfigParam.Defaults.QuietStartHour,
+                            ConfigParam.Defaults.QuietEndHour,
+                            ConfigParam.Defaults.QuietIdleMinutes,
+                            ConfigParam.Defaults.QuietCpuMaxPercent,
+                            ConfigParam.Defaults.QuietTurboOff
                         }
                     },
                     new MonitorConfig()

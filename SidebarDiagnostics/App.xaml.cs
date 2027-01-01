@@ -56,6 +56,18 @@ namespace SidebarDiagnostics
             // SETTINGS
             CheckSettings();
 
+            // QUIET MODE (recover any active plan left by a prior crash, then apply saved settings)
+            // never let a power-API problem stop SideMon from starting
+            try
+            {
+                QuietMode.QuietModeService.Instance.RecoverOnStartup();
+                QuietMode.QuietModeService.Instance.ApplySettings(QuietMode.QuietSettings.FromMonitorConfigs(Framework.Settings.Instance.MonitorConfig));
+            }
+            catch (Exception _qe)
+            {
+                ErrorLog.Write(_qe);
+            }
+
             // APP THEME (Settings, dialogs, tray menu)
             AppThemeManager.ApplyToApplication(Framework.Settings.Instance.AppTheme);
 
@@ -113,6 +125,9 @@ namespace SidebarDiagnostics
             SidebarDiagnostics.Devices.DevicePromptHost.Instance.Stop();
             SidebarDiagnostics.Devices.DeviceBatteryService.Instance.Stop();
 
+            // Restore power plan synchronously if quiet mode is active
+            QuietMode.QuietModeService.RestoreIfCreated();
+
             // a second instance shuts down in OnStartup before the tray icon exists
             TrayIcon?.Dispose();
 
@@ -157,11 +172,14 @@ namespace SidebarDiagnostics
             if (TrayIcon?.ContextMenu == null) return;
 
             var menu = TrayIcon.ContextMenu;
-            if (menu.Items.Count > 0 && menu.Items[0] is MenuItem miSettings)
+            int offset = (menu.Items.Count > 0 && menu.Items[0] is MenuItem first && first.Name == "DynamicUpdateItem") ? 1 : 0;
+            if (menu.Items.Count > offset + 0 && menu.Items[offset + 0] is MenuItem miSettings)
                 miSettings.Header = SidebarDiagnostics.Framework.Resources.ButtonSettings;
-            if (menu.Items.Count > 1 && menu.Items[1] is MenuItem miReload)
+            if (menu.Items.Count > offset + 1 && menu.Items[offset + 1] is MenuItem miReload)
                 miReload.Header = SidebarDiagnostics.Framework.Resources.ButtonReload;
-            if (menu.Items.Count > 5 && menu.Items[5] is MenuItem miVis)
+            if (menu.Items.Count > offset + 5 && menu.Items[offset + 5] is MenuItem miQuiet)
+                miQuiet.Header = SidebarDiagnostics.Framework.Resources.TrayQuietMode;
+            if (menu.Items.Count > offset + 6 && menu.Items[offset + 6] is MenuItem miVis)
             {
                 miVis.Header = SidebarDiagnostics.Framework.Resources.ButtonVisibility;
                 if (miVis.Items.Count > 0 && miVis.Items[0] is MenuItem miShow)
@@ -169,9 +187,9 @@ namespace SidebarDiagnostics
                 if (miVis.Items.Count > 1 && miVis.Items[1] is MenuItem miHide)
                     miHide.Header = SidebarDiagnostics.Framework.Resources.ButtonHide;
             }
-            if (menu.Items.Count > 8 && menu.Items[8] is MenuItem miGit)
+            if (menu.Items.Count > offset + 9 && menu.Items[offset + 9] is MenuItem miGit)
                 miGit.Header = SidebarDiagnostics.Framework.Resources.ButtonGitHub;
-            if (menu.Items.Count > 9 && menu.Items[9] is MenuItem miClose)
+            if (menu.Items.Count > offset + 10 && menu.Items[offset + 10] is MenuItem miClose)
                 miClose.Header = SidebarDiagnostics.Framework.Resources.ButtonClose;
         }
 
@@ -374,6 +392,23 @@ namespace SidebarDiagnostics
                 newItem.Header = string.Format(Framework.Resources.TrayUpdateAvailable, AvailableUpdateVersion);
                 newItem.Click += TrayIcon_BalloonClicked;
                 TrayIcon.ContextMenu.Items.Insert(0, newItem);
+            }
+
+            foreach (object item in TrayIcon.ContextMenu.Items)
+            {
+                if (item is MenuItem mi && mi.Name == "TrayQuietModeItem")
+                {
+                    mi.IsChecked = QuietMode.QuietModeService.Instance.IsActive;
+                    break;
+                }
+            }
+        }
+
+        private void QuietMode_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is MenuItem mi)
+            {
+                QuietMode.QuietModeService.Instance.SetManual(mi.IsChecked);
             }
         }
 
@@ -616,6 +651,12 @@ namespace SidebarDiagnostics
 
         private static void AppDomain_Error(object sender, UnhandledExceptionEventArgs e)
         {
+            try
+            {
+                QuietMode.QuietModeService.RestoreIfCreated();
+            }
+            catch { }
+
             Exception ex = (Exception)e.ExceptionObject;
 
             ErrorLog.Write(ex);
