@@ -60,6 +60,9 @@ namespace SidebarDiagnostics.Devices
         /// <summary>Hashed or normalized identity keys used solely for cross-source deduplication.</summary>
         public IReadOnlyList<string> MergeKeys { get; set; } = Array.Empty<string>();
 
+        /// <summary>Sources disagree too much to trust any level (device does not know its own charge).</summary>
+        public bool LevelUncertain { get; set; }
+
         public bool HasBattery
         {
             get
@@ -118,7 +121,8 @@ namespace SidebarDiagnostics.Devices
                 SourceName = SourceName,
                 SourcePriority = SourcePriority,
                 IsConnected = IsConnected,
-                MergeKeys = MergeKeys != null ? MergeKeys.ToArray() : Array.Empty<string>()
+                MergeKeys = MergeKeys != null ? MergeKeys.ToArray() : Array.Empty<string>(),
+                LevelUncertain = LevelUncertain
             };
         }
     }
@@ -243,6 +247,23 @@ namespace SidebarDiagnostics.Devices
             }
 
             return trimmed;
+        }
+
+        // 0 = empty/critical, 1 = low, 2 = medium, 3 = full
+        public static int PercentToBand(int percent)
+        {
+            return percent >= 85 ? 3 : percent >= 55 ? 2 : percent >= 20 ? 1 : 0;
+        }
+
+        public static int CoarseToBand(CoarseBatteryLevel level)
+        {
+            switch (level)
+            {
+                case CoarseBatteryLevel.Full: return 3;
+                case CoarseBatteryLevel.Medium: return 2;
+                case CoarseBatteryLevel.Low: return 1;
+                default: return 0;
+            }
         }
 
         public static int CoarseToPercent(CoarseBatteryLevel level)
@@ -599,8 +620,26 @@ namespace SidebarDiagnostics.Devices
             public bool IsConnected { get; private set; }
             public int PrecisionTier { get; private set; }
 
-            // the winning percent came with a charge state, i.e. from the device's own battery report
-            public bool BatteryHasStatus { get; private set; }
+            // Every exact percent and coarse level any source reported for this device. An exact value
+            // and a coarse level two or more bands apart mean the device does not know its own charge
+            // (seen with third-party Xbox battery packs: Windows says 100%, the controller says Critical).
+            private int? _exactSeen;
+            private CoarseBatteryLevel? _coarseSeen;
+
+            private void NoteLevels(DeviceBatteryReading r)
+            {
+                if (r.Percent.HasValue && !_exactSeen.HasValue) _exactSeen = r.Percent;
+                if (r.CoarseLevel.HasValue && r.CoarseLevel.Value != CoarseBatteryLevel.Unknown && !_coarseSeen.HasValue) _coarseSeen = r.CoarseLevel;
+            }
+
+            public bool LevelsConflict
+            {
+                get
+                {
+                    if (!_exactSeen.HasValue || !_coarseSeen.HasValue) return false;
+                    return Math.Abs(DeviceBatteryIdentity.PercentToBand(_exactSeen.Value) - DeviceBatteryIdentity.CoarseToBand(_coarseSeen.Value)) >= 2;
+                }
+            }
 
             public HashSet<string> AllKeys { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             public HashSet<string> BtKeys { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -624,7 +663,7 @@ namespace SidebarDiagnostics.Devices
                 SourcePriority = first.SourcePriority;
                 IsConnected = first.IsConnected;
                 PrecisionTier = first.PrecisionTier;
-                BatteryHasStatus = first.Percent.HasValue && first.IsCharging.HasValue;
+                NoteLevels(first);
 
                 AddKeys(first);
             }
@@ -725,21 +764,15 @@ namespace SidebarDiagnostics.Devices
 
                 // Precision wins: exact Percent (tier 2) > CoarseLevel (tier 1) > none (tier 0).
                 // On equal tier, lower SourcePriority (earlier source in the list) wins.
-                // Two exact percentages that disagree: the one that also reports charging/discharging comes
-                // from the device's own battery report and beats a bare Windows battery property (which
-                // some third-party controller battery packs leave stuck at 100%).
-                bool otherHasStatus = other.Percent.HasValue && other.IsCharging.HasValue;
-                bool sameTier = other.PrecisionTier == PrecisionTier && other.PrecisionTier > 0;
+                NoteLevels(other);
                 bool otherWinsBattery = other.PrecisionTier > PrecisionTier ||
-                    (sameTier && PrecisionTier == 2 && otherHasStatus && !BatteryHasStatus) ||
-                    (sameTier && !(PrecisionTier == 2 && BatteryHasStatus && !otherHasStatus) && other.SourcePriority < SourcePriority);
+                    (other.PrecisionTier == PrecisionTier && other.PrecisionTier > 0 && other.SourcePriority < SourcePriority);
 
                 if (otherWinsBattery)
                 {
                     Percent = other.Percent;
                     CoarseLevel = other.CoarseLevel;
                     PrecisionTier = other.PrecisionTier;
-                    BatteryHasStatus = otherHasStatus;
                     SourceName = other.SourceName;
                     SourcePriority = other.SourcePriority;
                     if (other.IsCharging.HasValue)
@@ -767,7 +800,8 @@ namespace SidebarDiagnostics.Devices
                     SourceName = SourceName,
                     SourcePriority = SourcePriority,
                     IsConnected = IsConnected,
-                    MergeKeys = AllKeys.ToArray()
+                    MergeKeys = AllKeys.ToArray(),
+                    LevelUncertain = LevelsConflict
                 };
             }
         }

@@ -46,7 +46,7 @@ namespace SidebarDiagnostics.Devices
                     BatteryReport report = null;
                     try { report = controller.TryGetBatteryReport(); } catch { }
 
-                    ExtractBattery(report, out int? percent, out bool? isCharging);
+                    ExtractBattery(report, out int? percent, out bool? isCharging, out CoarseBatteryLevel? coarse);
 
                     string displayName = DeviceBatteryIdentity.SanitizeDisplayName(controller.DisplayName) ?? "Game Controller";
                     var mergeKeys = new List<string> { id };
@@ -62,7 +62,7 @@ namespace SidebarDiagnostics.Devices
                         Kind = DeviceKind.Controller,
                         Connection = controller.IsWireless ? DeviceConnection.WirelessAdapter : DeviceConnection.Usb,
                         Percent = percent,
-                        CoarseLevel = null,
+                        CoarseLevel = coarse,
                         IsCharging = isCharging,
                         SourceName = Name,
                         SourcePriority = Priority,
@@ -102,7 +102,7 @@ namespace SidebarDiagnostics.Devices
                     BatteryReport report = null;
                     try { report = gp.TryGetBatteryReport(); } catch { }
 
-                    ExtractBattery(report, out int? percent, out bool? isCharging);
+                    ExtractBattery(report, out int? percent, out bool? isCharging, out CoarseBatteryLevel? coarse);
 
                     string displayName = DeviceBatteryIdentity.SanitizeDisplayName(matchingRaw?.DisplayName) ?? "Game Controller";
                     var mergeKeys = new List<string> { id };
@@ -118,7 +118,7 @@ namespace SidebarDiagnostics.Devices
                         Kind = DeviceKind.Controller,
                         Connection = gp.IsWireless ? DeviceConnection.WirelessAdapter : DeviceConnection.Usb,
                         Percent = percent,
-                        CoarseLevel = null,
+                        CoarseLevel = coarse,
                         IsCharging = isCharging,
                         SourceName = Name,
                         SourcePriority = Priority,
@@ -129,6 +129,26 @@ namespace SidebarDiagnostics.Devices
             }
 
             return Task.FromResult<IReadOnlyList<DeviceBatteryReading>>(results);
+        }
+
+        // Most controllers (every Xbox controller) only have a low-cost gauge: Windows then reports
+        // exactly 100/70/40/10 % for Full/Medium/Low/Critical with no charge rate or design capacity
+        // (Microsoft "Input practices for games"). Those are levels, not percentages.
+        private static void ExtractBattery(BatteryReport report, out int? percent, out bool? isCharging, out CoarseBatteryLevel? coarse)
+        {
+            ExtractBattery(report, out percent, out isCharging);
+            coarse = null;
+            if (percent.HasValue && report != null && report.ChargeRateInMilliwatts == null && report.DesignCapacityInMilliwattHours == null)
+            {
+                switch (percent.Value)
+                {
+                    case 100: coarse = CoarseBatteryLevel.Full; break;
+                    case 70: coarse = CoarseBatteryLevel.Medium; break;
+                    case 40: coarse = CoarseBatteryLevel.Low; break;
+                    case 10: coarse = CoarseBatteryLevel.Empty; break;
+                }
+                if (coarse.HasValue) percent = null;
+            }
         }
 
         private static void ExtractBattery(BatteryReport report, out int? percent, out bool? isCharging)

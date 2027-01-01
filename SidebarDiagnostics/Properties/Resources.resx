@@ -1728,6 +1728,10 @@
     <value>Disconnected</value>
     <comment>Shown for a monitored device that is not currently connected</comment>
   </data>
+  <data name="DeviceBatteryUncertain" xml:space="preserve">
+    <value>Level unknown</value>
+    <comment>Device row when its battery readings contradict each other (e.g. third-party battery pack that cannot report its charge). Keep under 20 characters.</comment>
+  </data>
   <data name="DeviceNoBatteryInfo" xml:space="preserve">
     <value>No battery info</value>
     <comment>Shown in Settings for a connected device that does not report a battery level</comment>

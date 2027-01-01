@@ -3,7 +3,8 @@
     "Version": "4.6.5",
     "Changes": [
       "Devices: a Bluetooth Xbox controller no longer shows up twice (once by name and once as an unnamed \"HID-compliant game controller\"); both readings are now recognised as the same controller.",
-      "Devices: when Windows and the controller's own battery report disagree, the controller's report wins. Some third-party battery packs leave the Windows value stuck at 100%."
+      "Devices: controllers that only report a rough battery level (every Xbox controller through Windows.Gaming.Input) now show it as a rough level (~) instead of a false exact percentage.",
+      "Devices: when a device's battery readings contradict each other (for example a third-party Xbox battery pack: Windows says 100% while the controller says critical), the row shows \"Level unknown\" with no bar and no low-battery alert instead of a wrong number."
     ]
   },
   {

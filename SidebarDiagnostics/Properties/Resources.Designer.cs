@@ -3164,6 +3164,9 @@ namespace SidebarDiagnostics.Framework {
         public static string DeviceDisconnected {
             get { return ResourceManager.GetString("DeviceDisconnected", resourceCulture); }
         }
+        public static string DeviceBatteryUncertain {
+            get { return ResourceManager.GetString("DeviceBatteryUncertain", resourceCulture); }
+        }
         public static string DeviceNoBatteryInfo {
             get { return ResourceManager.GetString("DeviceNoBatteryInfo", resourceCulture); }
         }

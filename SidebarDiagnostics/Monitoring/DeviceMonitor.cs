@@ -100,7 +100,17 @@ namespace SidebarDiagnostics.Monitoring
                 IsVisible = true;
                 IsCharging = reading.IsCharging == true;
 
-                if (reading.HasBattery && reading.EffectivePercent.HasValue)
+                if (reading.HasBattery && reading.LevelUncertain)
+                {
+                    // the device's sources contradict each other (e.g. third-party battery pack):
+                    // no bar and no low-battery alert rather than a confident wrong number
+                    Value = 0;
+                    nValue = 0;
+                    Append = string.Empty;
+                    Text = Resources.DeviceBatteryUncertain;
+                    IsAlert = false;
+                }
+                else if (reading.HasBattery && reading.EffectivePercent.HasValue)
                 {
                     int pct = reading.EffectivePercent.Value;
                     Value = pct;
@@ -358,6 +368,11 @@ namespace SidebarDiagnostics.Monitoring
             if (!reading.HasBattery)
             {
                 return Resources.DeviceNoBatteryInfo;
+            }
+
+            if (reading.LevelUncertain)
+            {
+                return Resources.DeviceBatteryUncertain;
             }
 
             string pct = DeviceBatteryIdentity.FormatBatteryText(reading.Percent, reading.CoarseLevel);
